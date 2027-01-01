@@ -175,7 +175,7 @@ body.dark .preview-note{background:#3a2c10;color:#ffd98a}
 </head>
 <body>
 <header>
-  <img class="logo" src="icon-192.png?v=2" alt="Creative Tools logo">
+  <img class="logo" id="logoBtn" src="icon-192.png?v=2" alt="Creative Tools logo" title="Logo එක ලොකුවට බලන්න" style="cursor:pointer">
   <div style="flex:1;min-width:0"><h1>Creative Tools</h1><p>Shape Tags · Barcode Tags · Banners &amp; Plates</p></div>
   <button class="hbtn" id="btnUndo" type="button" title="Undo">↩</button>
   <button class="hbtn" id="btnRedo" type="button" title="Redo">↪</button>
@@ -1322,7 +1322,20 @@ function wordExport(tool){
     const logoHtml=b.logo&&b.logo.data?`<div style="text-align:center"><img src="${b.logo.data}" style="width:${b.logo.size||22}%"></div>`:"";
     body=b.type==="plate"?`<div style="text-align:center">${logoHtml}<div style="background:#facc15;${wordBorder(b.frame,b.border,b.frameWidth)};color:${bc2.plate||"#111111"};padding:30px;font-size:48pt;font-weight:bold">${plateTxt}</div>${b.plateSeparate&&b.plateMode==="both"?'<br clear="all" style="page-break-before:always">':"<br>"}<div style="background:${b.bg};${wordBorder(b.frame,b.border,b.frameWidth)};color:${bc2.plate||"#111111"};padding:30px;font-size:48pt;font-weight:bold">${plateTxt}</div></div>`
       :`<div style="text-align:center;background:${b.bg};${wordBorder(b.frame,b.border,b.frameWidth)};padding:30px">${logoHtml}<h1 style="color:${bc2.head||b.text}">${esc(b.head)}</h1><h2 style="color:${bc2.second||b.text}">${esc(b.second)}</h2><p style="color:${bc2.detail||b.text}">${esc(b.detail)}</p><h2 style="color:${bc2.phone||b.text}">${esc(b.phone)}</h2></div>`;}
-  const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${title}</title></head><body style="font-family:'Noto Sans Sinhala',Arial,sans-serif;letter-spacing:0">${body}</body></html>`;
+  const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${title}</title></head><body style="font-family:'Noto Sans Sinhala',Arial,sans-serif;letter-spacing:0">${body}<div id="logoOverlay" hidden style="position:fixed;inset:0;z-index:999;background:radial-gradient(circle at 50% 40%,#1d4ed8,#0b1e4b 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px">
+<button id="logoClose" aria-label="Close" style="position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:20px;cursor:pointer">✕</button>
+<img src="icon-512.png?v=2" alt="Creative Tools logo" style="width:min(88vw,62vh,560px);border-radius:24px;box-shadow:0 24px 60px rgba(0,0,0,.45);background:#fff">
+<div style="color:#fff;text-align:center;line-height:1.35"><div style="font-size:15px;opacity:.85">Created by</div><div style="font-size:26px;font-weight:800;color:#fbbf24">Kasun Madhushanka</div></div>
+</div>
+<script>
+(function(){var o=document.getElementById('logoOverlay'),b=document.getElementById('logoBtn'),c=document.getElementById('logoClose');
+function open(){o.hidden=false;o.style.display='flex';document.body.style.overflow='hidden'}
+function close(){o.hidden=true;o.style.display='none';document.body.style.overflow=''}
+if(b)b.addEventListener('click',open); if(c)c.addEventListener('click',close);
+o.addEventListener('click',function(e){if(e.target===o)close()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!o.hidden)close()});})();
+</script>
+</body></html>`;
   downloadBlob(new Blob(["\ufeff"+html],{type:"application/msword"}),tool+"-tags.doc");
   toast("Word (.doc) download වුණා ✓");
 }
@@ -1776,6 +1789,19 @@ switchTool(state.tool||"shape");
 loadStoredLegacyFonts();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{for(const k in installedLegacyCache)delete installedLegacyCache[k];updateLegacyHint();renderShape();renderBanner();});
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+<div id="logoOverlay" hidden style="position:fixed;inset:0;z-index:999;background:radial-gradient(circle at 50% 40%,#1d4ed8,#0b1e4b 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px">
+<button id="logoClose" aria-label="Close" style="position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:20px;cursor:pointer">✕</button>
+<img src="icon-512.png?v=2" alt="Creative Tools logo" style="width:min(88vw,62vh,560px);border-radius:24px;box-shadow:0 24px 60px rgba(0,0,0,.45);background:#fff">
+<div style="color:#fff;text-align:center;line-height:1.35"><div style="font-size:15px;opacity:.85">Created by</div><div style="font-size:26px;font-weight:800;color:#fbbf24">Kasun Madhushanka</div></div>
+</div>
+<script>
+(function(){var o=document.getElementById('logoOverlay'),b=document.getElementById('logoBtn'),c=document.getElementById('logoClose');
+function open(){o.hidden=false;o.style.display='flex';document.body.style.overflow='hidden'}
+function close(){o.hidden=true;o.style.display='none';document.body.style.overflow=''}
+if(b)b.addEventListener('click',open); if(c)c.addEventListener('click',close);
+o.addEventListener('click',function(e){if(e.target===o)close()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!o.hidden)close()});})();
 </script>
 </body>
 </html>
