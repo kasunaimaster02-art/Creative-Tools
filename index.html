@@ -33,7 +33,7 @@ input[type=color]{padding:4px;height:44px}input[type=range]{padding:0}
 .chip.on{background:#0b5cad;border-color:#0b5cad;color:#fff}
 .shapes{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
 .shape-btn{border:1.5px solid #d8e2ec;background:#fff;border-radius:12px;padding:8px 4px;cursor:pointer;font-size:12px;font-weight:600;color:#33475b}
-.shape-btn svg{width:100%;height:38px;display:block}
+.shape-btn svg{width:100%;height:38px;display:block;overflow:visible}
 .shape-btn.on{border-color:#0b5cad;box-shadow:0 0 0 2px #bcd9f5;color:#0b5cad}
 .line-box{border:1px solid #d8e2ec;border-radius:12px;padding:12px;margin:10px 0;background:#fbfdff}
 .line-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:9px}
@@ -45,7 +45,7 @@ input[type=color]{padding:4px;height:44px}input[type=range]{padding:0}
 .sheet.landscape{aspect-ratio:297/210}
 .tag-grid{display:grid;width:100%;height:100%}
 .tag{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.tag>svg{position:absolute;inset:0;width:100%;height:100%}
+.tag svg{width:100%;height:100%;display:block;overflow:visible}
 .tag-text{position:relative;z-index:1;text-align:center;padding:6%;width:100%;line-height:1.25;word-break:break-word}
 .bc-grid{display:grid;width:100%;height:100%}
 .bc{border:1px dashed #b9c6d4;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:2px;text-align:center;line-height:1.15}
@@ -80,7 +80,7 @@ body.dark .qty-input{background:#132a44!important}
 .qty-label{font-size:16px!important;color:#0b5cad}body.dark .qty-box{background:#132a44;color:#d8ecff}
 .frames{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:8px 0}
 .frame-btn{border:1.5px solid #d8e2ec;background:#fff;border-radius:12px;padding:8px 4px;cursor:pointer;font-size:11.5px;font-weight:700;color:#33475b}
-.frame-btn svg{width:100%;height:38px;display:block}
+.frame-btn svg{width:100%;height:38px;display:block;overflow:visible}
 .frame-btn.on{border-color:#0b5cad;box-shadow:0 0 0 2px #bcd9f5;color:#0b5cad}
 body.dark .frame-btn{background:#121c29;color:#e8eef5;border-color:#33465e}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:92px;background:#17212b;color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;z-index:50;display:none;max-width:92vw;text-align:center}
@@ -540,7 +540,7 @@ function shapeSVG(kind,border,fill,width,dash,frame){
     const sa=`fill="rgba(20,40,70,.22)" stroke="rgba(20,40,70,.35)" stroke-width="${width}" stroke-linejoin="round"`;
     shadow=`<g transform="translate(5 6)">${sh[2](sa).replace("__W2__",String(width*2.2))}</g>`;
   }
-  return `<svg viewBox="0 0 200 120" preserveAspectRatio="none" aria-hidden="true" data-frame="${frame}">${defs}${shadow}${sh[2](attrs).replace("__W2__",String(w*2.2))}${inner}${frameOverlay(frame,border,width)}</svg>`;
+  return `<svg viewBox="-10 -10 220 140" preserveAspectRatio="none" aria-hidden="true" data-frame="${frame}">${defs}${shadow}${sh[2](attrs).replace("__W2__",String(w*2.2))}${inner}${frameOverlay(frame,border,width)}</svg>`;
 }
 function frameCss(frame,color,width){
   width=width||1;
@@ -552,9 +552,9 @@ function frameCss(frame,color,width){
     case "dashed":return `border:${width}px dashed ${color}`;
     case "dotted":return `border:${width*1.6}px dotted ${color}`;
     case "corner":return `border:${width}px solid ${color};outline:${width}px solid ${color};outline-offset:-7px;border-radius:4px`;
-    case "scalloped":return `border:${width}px solid ${color};border-radius:22px;outline:${width}px dashed ${color};outline-offset:3px`;
+    case "scalloped":return `border:${width}px solid ${color};border-radius:22px;outline:${width}px dashed ${color};outline-offset:-4px`;
     case "ticket":return `border:${width}px solid ${color};border-radius:6px 22px 6px 22px`;
-    case "shadow":return `border:${width}px solid ${color};box-shadow:5px 6px 0 rgba(20,40,70,.28)`;
+    case "shadow":return `border:${width}px solid ${color};box-shadow:3px 3px 0 rgba(20,40,70,.28)`;
     case "gradient":return `border:${width*2}px solid transparent;background:linear-gradient(rgba(255,255,255,0),rgba(255,255,255,0)) padding-box,linear-gradient(135deg,${color},#db2777,#f59e0b) border-box`;
     case "dashedcut":return `border:${width}px dashed ${color}`;
     case "solid":return `border:${width}px solid ${color}`;
@@ -651,7 +651,7 @@ function renderShape(){
   const qi=$("#shQtyInfo");
   if(qi)qi.innerHTML=`📄 <b>${s.paperSize} එකකට ප්‍රමාණය: ${per}</b> (${cols}×${rows})<br>අවශ්‍ය ප්‍රමාණය: <b>${total} tags</b> · අවශ්‍ය පිටු (sheets): <b>${pages}</b> · අන්තිම පිටුවේ tags: <b>${total-(pages-1)*per}</b>`;
   const text=s.lines.map(ln=>`<div style="font-family:${ln.font||"inherit"};font-size:${ln.size}px;font-weight:${ln.b?800:400};font-style:${ln.i?"italic":"normal"};text-decoration:${[ln.u?"underline":"",ln.s?"line-through":""].filter(Boolean).join(" ")||"none"};text-align:${ln.align};color:${ln.color};margin:${s.lineSpacing/2}px 0">${esc(ln.text)||"&nbsp;"}</div>`).join("");
-  const sx=(s.overall/100)*(s.shapeW/100)*(s.stretch?1:0.82),sy=(s.overall/100)*(s.shapeH/100);
+  const sx=Math.min(1,(s.overall/100)*(s.shapeW/100)*(s.stretch?1:0.82)),sy=Math.min(1,(s.overall/100)*(s.shapeH/100));
   let html="";
   for(let p=0;p<pages;p++){
     let tags="";
