@@ -99,10 +99,47 @@ body.dark .hint{color:#a9bccd}body.dark .btn{background:#24344a;color:#cfe5ff}
 .swatches{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.swatch{width:44px;height:44px;border-radius:12px;border:2px solid #c4d2df;cursor:pointer;padding:0;position:relative;overflow:hidden}.swatch i{position:absolute;inset:7px;border-radius:8px;display:block}.fmt-row input[type=color]{width:52px;height:40px;padding:3px}.fmt-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.fmt-row button{min-width:38px;height:38px;border:1px solid #c4d2df;background:#fff;border-radius:9px;font-weight:700;cursor:pointer;padding:0 9px}
 body.dark .fmt-row button{background:#121c29;color:#e8eef5}.fmt-row button.on{background:#0b5cad;color:#fff}
 .zoom-wrap{transform-origin:top center}
+
+/* ===== professional UI: desktop two independent scroll panels, mobile single column ===== */
+:root{--brand:#0b5cad;--brand2:#12805c;--ink:#17212b;--muted:#5b6b7a;--line:#d8e2ec;--radius:16px}
+header{background:linear-gradient(90deg,#084a8a,#0b5cad 55%,#12805c)}
+.card{box-shadow:0 2px 10px rgba(20,40,70,.06)}
+.btn,.chip,.shape-btn,.frame-btn,.hbtn{transition:box-shadow .15s,transform .1s,background .15s}
+.btn:hover,.chip:hover,.shape-btn:hover,.frame-btn:hover{box-shadow:0 3px 10px rgba(20,40,70,.16)}
+input:focus,select:focus,textarea:focus{outline:2px solid #7db8ec;outline-offset:1px;border-color:var(--brand)}
+button:focus-visible{outline:2px solid #7db8ec;outline-offset:2px}
+.preview-wrap{background:linear-gradient(180deg,#dfe9f3,#eef3f8);border-radius:var(--radius);padding:14px}
+body.dark .preview-wrap{background:#141e2b}
+@media(min-width:1024px){
+  body{padding-bottom:0;overflow:hidden}
+  header{padding:9px 18px}header h1{font-size:18px}header p{font-size:11.5px}
+  main{max-width:none;height:calc(100dvh - 124px);padding:12px 14px}
+  .tool.active{height:100%}
+  .layout{grid-template-columns:540px minmax(0,1fr);gap:14px;height:100%}
+  .controls{overflow-y:auto;min-height:0;padding-right:4px;scrollbar-gutter:stable}
+  .preview-wrap{overflow-y:auto;min-height:0;scrollbar-gutter:stable}
+  .controls::-webkit-scrollbar,.preview-wrap::-webkit-scrollbar{width:10px}
+  .controls::-webkit-scrollbar-thumb,.preview-wrap::-webkit-scrollbar-thumb{background:#b9c9da;border-radius:8px}
+  nav#bottomNav{width:480px;bottom:12px}
+}
+@media(max-width:1023px){
+  header{padding:9px 12px;gap:9px}
+  header .logo{width:34px;height:34px;font-size:18px;border-radius:9px}
+  header h1{font-size:16.5px;white-space:nowrap}
+  header p{display:none}
+  .hbtn{padding:7px 8px;font-size:12px}
+  main{padding:10px}
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .preview-wrap{padding:10px}
+  .btn{min-height:46px}.chip{min-height:42px}
+  nav#bottomNav button{min-height:56px}
+}
 @media print{
   body{padding:0;background:#fff}
   header,nav#bottomNav,.controls,.actions,.toast{display:none!important}
-  main{padding:0;max-width:none}
+  main{padding:0;max-width:none;height:auto}
+  body{overflow:visible}
+  .controls,.preview-wrap{overflow:visible;height:auto}
   .layout{display:block}
   .tool{display:none!important}.tool.active{display:block!important}
   .preview-wrap{padding:0}
@@ -112,7 +149,7 @@ body.dark .fmt-row button{background:#121c29;color:#e8eef5}.fmt-row button.on{ba
 </head>
 <body>
 <header>
-  <div class="logo">M</div>
+  <div class="logo">C</div>
   <div style="flex:1;min-width:0"><h1>Creative Tools</h1><p>Shape Tags · Barcode Tags · Banners &amp; Plates</p></div>
   <button class="hbtn" id="btnUndo" type="button" title="Undo">↩</button>
   <button class="hbtn" id="btnLang" type="button">EN/සිං</button>
@@ -547,13 +584,18 @@ function legacyInstalled(family){
   let ok=false;
   try{
     const ctx=document.createElement("canvas").getContext("2d");
-    const probe="wdukA;ilj";
-    ctx.font=`100px '${family}'`;const a=ctx.measureText(probe).width;
-    ctx.font="100px serif";const b=ctx.measureText(probe).width;
-    ctx.font="100px monospace";const c=ctx.measureText(probe).width;
-    // Installed legacy font: Latin letters draw with its own glyph widths,
-    // different from both generic fallbacks. Missing font falls back exactly.
-    ok=Math.abs(a-b)>0.5&&Math.abs(a-c)>0.5;
+    const probes=["wdukA;ilj","mdi,","fmf¾rd","WWWWiiii"];
+    // A missing family falls back EXACTLY to each generic it is paired with,
+    // so "candidate, serif" measures identical to plain serif (likewise
+    // sans-serif / monospace). A really-installed FM/4U font has its own
+    // glyph widths and differs from EVERY generic pairing. (Measuring the
+    // bare family alone false-positives on Android: it falls back to the
+    // default sans, which differs from serif/monospace - that garbled tags.)
+    ok=probes.every(probe=>["serif","sans-serif","monospace"].every(generic=>{
+      ctx.font=`100px '${family}',${generic}`;const a=ctx.measureText(probe).width;
+      ctx.font=`100px ${generic}`;const b=ctx.measureText(probe).width;
+      return Math.abs(a-b)>0.5;
+    }));
   }catch(e){}
   installedLegacyCache[family]=ok;return ok;
 }
