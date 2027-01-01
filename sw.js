@@ -1,4 +1,4 @@
-const CACHE = "my-tools-v2";
+const CACHE = "creative-tools-v3";
 const CORE = ["./", "./index.html", "./manifest.webmanifest"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

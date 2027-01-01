@@ -73,6 +73,16 @@ nav#bottomNav button.on{color:#0b5cad}
 .item-row input{padding:9px 8px;font-size:15px}
 @media(max-width:480px){.item-row{grid-template-columns:52px 1fr 64px 52px 36px}}
 .bc{position:relative}
+.qty-box{background:#eaf4ff;border:2px solid #0b5cad;border-radius:14px;padding:12px 14px;margin:12px 0;font-size:16px;line-height:1.55;color:#0b3a63}
+.qty-box b{font-size:19px}
+.qty-input{font-size:22px!important;font-weight:800;text-align:center;border:2.5px solid #0b5cad!important;background:#f2f8ff!important;padding:14px!important}
+body.dark .qty-input{background:#132a44!important}
+.qty-label{font-size:16px!important;color:#0b5cad}body.dark .qty-box{background:#132a44;color:#d8ecff}
+.frames{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:8px 0}
+.frame-btn{border:1.5px solid #d8e2ec;background:#fff;border-radius:12px;padding:8px 4px;cursor:pointer;font-size:11.5px;font-weight:700;color:#33475b}
+.frame-btn svg{width:100%;height:38px;display:block}
+.frame-btn.on{border-color:#0b5cad;box-shadow:0 0 0 2px #bcd9f5;color:#0b5cad}
+body.dark .frame-btn{background:#121c29;color:#e8eef5;border-color:#33465e}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:92px;background:#17212b;color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;z-index:50;display:none;max-width:92vw;text-align:center}
 
 body.dark{background:#10161f;color:#e8eef5}body.dark .card,body.dark nav#bottomNav{background:#1a2432;border-color:#2c3a4d;color:#e8eef5}
@@ -133,6 +143,8 @@ body.dark .fmt-row button{background:#121c29;color:#e8eef5}.fmt-row button.on{ba
     <input type="range" id="shWidth" min="1" max="10" step="0.5" value="3">
     <label>Line විදිය</label>
     <select id="shDash"><option value="">Solid (ඝන ඉර)</option><option value="8 5">Dashed (කැඩුණු ඉර)</option><option value="2 5">Dotted (තිත් ඉර)</option></select>
+    <label>රාමුව (Frame වර්ගය)</label>
+    <div class="frames" id="shFramePicker"></div>
     <label><input type="checkbox" id="shStretch" style="width:auto"> Stretch Shape Wide to Fill Box (පළලට අදින්න)</label>
     <div class="actions"><button class="btn" id="shResetSize" type="button">Reset Size</button></div>
     <label>Overall Shape Size: <span id="shOverallVal">100</span>%</label><input type="range" id="shOverall" min="40" max="160" value="100">
@@ -162,6 +174,11 @@ body.dark .fmt-row button{background:#121c29;color:#e8eef5}.fmt-row button.on{ba
   </div>
   <div class="card">
     <h2>A4 Grid — එක sheet එකක tags ගණන</h2>
+    <div class="qty-box" id="shQtyInfo">A4 එකකට ප්‍රමාණය: —</div>
+    <label class="qty-label">🖨️ අවශ්‍ය ප්‍රමාණය (Print Quantity) — හරියටම මේ tags ගණන print වෙනවා</label>
+    <input type="number" class="qty-input" id="shTotal" min="1" max="5000" value="12">
+    <div class="chips" id="shQtyQuick"></div>
+    <p class="hint">අවශ්‍ය ගණන type කරන්න, නැත්නම් උඩින් ගණනක් තෝරන්න. අන්තිම පිටුවේ ඉතිරි කොටු හිස්ව තියෙනවා.</p>
     <div class="chips" id="gridPresets"></div>
     <div class="grid3">
       <div><label>Columns</label><input type="number" id="shCols" min="1" max="12" value="2"></div>
@@ -273,8 +290,10 @@ body.dark .fmt-row button{background:#121c29;color:#e8eef5}.fmt-row button.on{ba
       <div><label>Move X: <span id="bcElXVal">0</span></label><input type="range" id="bcElX" min="-30" max="30" value="0"></div>
       <div><label>Move Y: <span id="bcElYVal">0</span></label><input type="range" id="bcElY" min="-30" max="30" value="0"></div>
     </div>
-    <label>Border විදිය</label>
-    <select id="bcBorderStyle"><option value="dashed">Dashed Cut Border</option><option value="solid">Solid Border</option><option value="none">No Border</option></select>
+    <label>රාමුව / Border විදිය (Frame)</label>
+    <select id="bcBorderStyle"></select>
+    <label>Frame ඝනකම: <span id="bcFrameWidthVal">1</span>px</label>
+    <input type="range" id="bcFrameWidth" min="0.5" max="4" step="0.5" value="1">
     <div class="grid2">
       <div><label>BG පාට</label><input type="color" id="bcBg" value="#ffffff"></div>
       <div><label>Line පාට</label><input type="color" id="bcLine" value="#b9c6d4"></div>
@@ -282,6 +301,12 @@ body.dark .fmt-row button{background:#121c29;color:#e8eef5}.fmt-row button.on{ba
   </div>
   <div class="card">
     <h2>Paper & Grid</h2>
+    <label><input type="checkbox" id="bcReqOn" style="width:auto"> අවශ්‍ය ප්‍රමාණය අනුව print කරන්න (Print exact quantity)</label>
+    <label class="qty-label">🖨️ අවශ්‍ය ප්‍රමාණය (Print Quantity) — හරියටම මේ stickers ගණන print වෙනවා</label>
+    <input type="number" class="qty-input" id="bcReqQty" min="1" max="10000" value="100">
+    <div class="chips" id="bcQtyQuick"></div>
+    <p class="hint">On කළාම items වල qty එකට වඩා මේ ගණන ප්‍රධානයි: අඩු නම් කපා හැරෙනවා, වැඩි නම් අන්තිම item එකේ code අංකය ඉදිරියට ගිහින් stickers හැදෙනවා.</p>
+    <div class="qty-box" id="bcQtyInfo">A4 එකකට ප්‍රමාණය: —</div>
     <div class="grid2">
       <div><label>Paper Size</label><select id="bcPaperSize"><option>A4</option><option>A3</option><option>A5</option><option>Legal</option><option>Letter</option><option>B5</option></select></div>
       <div><label>Orientation</label><select id="bcPaper"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></div>
@@ -363,6 +388,14 @@ body.dark .fmt-row button{background:#121c29;color:#e8eef5}.fmt-row button.on{ba
       <div><label>Text පාට (සියල්ලටම)</label><input type="color" id="bnText" value="#17212b"></div>
       <div><label>Border පාට</label><input type="color" id="bnBorder" value="#0b5cad"></div>
     </div>
+    <label>රාමුව (Frame වර්ගය)</label>
+    <div class="frames" id="bnFramePicker"></div>
+    <label>Frame ඝනකම: <span id="bnFrameWidthVal">6</span>px</label>
+    <input type="range" id="bnFrameWidth" min="1" max="16" step="1" value="6">
+    <div class="qty-box" id="bnQtyInfo">A4 එකකට ප්‍රමාණය: —</div>
+    <label class="qty-label">🖨️ අවශ්‍ය ප්‍රමාණය (Print Quantity) — පිටපත් ගණන</label>
+    <input type="number" class="qty-input" id="bnCopies" min="1" max="200" value="1">
+    <div class="chips" id="bnQtyQuick"></div>
     <div class="grid2">
       <div><label>Paper Size</label><select id="bnPaperSize"><option>A4</option><option>A3</option><option>A5</option><option>Legal</option><option>Letter</option><option>B5</option></select></div>
       <div><label>Orientation</label><select id="bnPaper"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></div>
@@ -390,7 +423,7 @@ function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;t.style.dis
 /* ---------- state ---------- */
 const DEFAULTS={
   tool:"shape",dark:false,lang:"si",zoom:{shape:100,barcode:100,banner:100},
-  shape:{kind:"rectangle",border:"#5aa028",fill:"#ffffff",width:3,dash:"",cols:2,rows:6,gap:4,stretch:true,overall:100,textY:0,shapeW:100,shapeH:100,lineSpacing:4,paper:"portrait",paperSize:"A4",mixed:false,overrides:{},selectedTag:0,custom:{on:false,unit:"mm",w:80,h:40,d:50},
+  shape:{kind:"rectangle",border:"#5aa028",fill:"#ffffff",width:3,dash:"",frame:"simple",total:12,cols:2,rows:6,gap:4,stretch:true,overall:100,textY:0,shapeW:100,shapeH:100,lineSpacing:4,paper:"portrait",paperSize:"A4",mixed:false,overrides:{},selectedTag:0,custom:{on:false,unit:"mm",w:80,h:40,d:50},
     details:{type:"school",autoLive:false,fields:{student:{v:"Nimal Perera",show:true},school:{v:"Example School",show:true},address:{v:"Example Road, Colombo",show:false},phone:{v:"07X XXX XXXX",show:false},teacher:{v:"Mrs. Example",show:false},grade:{v:"Grade 3",show:true},admission:{v:"1234",show:false},year:{v:"2027",show:false},subject:{v:"Mathematics",show:false}}},
     lines:[{text:"Nimal Perera",size:18,b:true,i:false,u:false,s:false,align:"center",color:"#17212b",font:""},
            {text:"Grade 3",size:14,b:false,i:false,u:false,s:false,align:"center",color:"#17212b",font:""},
@@ -399,9 +432,9 @@ const DEFAULTS={
     items:[{code:79,name:"CR Book 80p",price:250,qty:20},{code:80,name:"Ballpoint Pen",price:60,qty:30},{code:81,name:"File Cover",price:120,qty:25},{code:82,name:"Marker Pen",price:180,qty:25}],
     show:{shop:true,item:true,bars:true,code:true,price:true},el:"bars",
     elStyles:{shop:{w:100,h:100,x:0,y:0},item:{w:100,h:100,x:0,y:0},bars:{w:100,h:100,x:0,y:0},code:{w:100,h:100,x:0,y:0},price:{w:100,h:100,x:0,y:0}},
-    borderStyle:"dashed",bg:"#ffffff",line:"#b9c6d4",paper:"portrait",paperSize:"A4",digits:4,catDigit:"",yearDigit:"",bcType:"code128",decimals:2,
+    borderStyle:"dashedcut",frameWidth:1,reqOn:false,reqQty:100,bg:"#ffffff",line:"#b9c6d4",paper:"portrait",paperSize:"A4",digits:4,catDigit:"",yearDigit:"",bcType:"code128",decimals:2,
     barsColor:"#111111",fmt:{shop:{b:true,i:false,u:false,s:false,size:100,color:"#17212b"},item:{b:false,i:false,u:false,s:false,size:100,color:"#444444"},code:{b:false,i:false,u:false,s:false,size:100,color:"#17212b"},price:{b:true,i:false,u:false,s:false,size:100,color:"#17212b"}},custom:{on:false,unit:"mm",w:38.4,h:12.9}},
-  banner:{type:"house",paper:"portrait",paperSize:"A4",plateMode:"both",font:"",bg:"#ffffff",text:"#17212b",border:"#0b5cad",
+  banner:{type:"house",paper:"portrait",paperSize:"A4",plateMode:"both",font:"",frame:"simple",frameWidth:6,copies:1,bg:"#ffffff",text:"#17212b",border:"#0b5cad",
     colors:{head:"#17212b",second:"#33475b",detail:"#33475b",phone:"#0b5cad",plate:"#111111",top:"#ffffff"},fmt:{head:{b:true,i:false,u:false,s:false,size:100},second:{b:true,i:false,u:false,s:false,size:100},detail:{b:false,i:false,u:false,s:false,size:100},phone:{b:true,i:false,u:false,s:false,size:100},plate:{b:true,i:false,u:false,s:false,size:100},top:{b:true,i:false,u:false,s:false,size:100}},head:"නිවසක් විකිණීමට ඇත",second:"HOUSE FOR SALE",detail:"කාමර 3 | නාන කාමර 2 | පර්චස් 12",phone:"07X XXX XXXX",plate:"ABC 1234"}
 };
 let state=JSON.parse(JSON.stringify(DEFAULTS));
@@ -464,10 +497,75 @@ const SHAPES=[
  ["cloud","Cloud",a=>`<path d="M52 108 a26 22 0 0 1 -4-51 a34 28 0 0 1 62-16 a30 24 0 0 1 44 14 a24 20 0 0 1 -6 53 Z" ${a}/>`],
  ["shield","Shield",a=>`<path d="M100 4 L188 24 V62 C188 90 152 108 100 116 C48 108 12 90 12 62 V24 Z" ${a}/>`]
 ];
-function shapeSVG(kind,border,fill,width,dash){
+const FRAMES=[
+ ["simple","Simple සරල"],["double","Double ද්විත්ව"],["thick","Thick ඝන"],["rounded","Rounded වටකුරු"],
+ ["dashed","Dashed කැඩුණු"],["dotted","Dotted තිත්"],["corner","Corner කොන්"],["scalloped","Scalloped රැලි"],
+ ["ticket","Ticket ටිකට්"],["shadow","Shadow සෙවනැල්ල"],["gradient","Gradient පාට"],["dashedcut","Cut ✂ කපන්න"],["none","None නැතුව"]];
+function scallopPath(x,y,w,h,r){
+  let d=`M${x+r} ${y}`;
+  for(let cx=x+r;cx<x+w-r;cx+=2*r)d+=` a${r} ${r} 0 0 1 ${Math.min(2*r,x+w-r-cx)} 0`;
+  for(let cy=y+r;cy<y+h-r;cy+=2*r)d+=` a${r} ${r} 0 0 1 0 ${Math.min(2*r,y+h-r-cy)}`;
+  for(let cx=x+w-r;cx>x+r;cx-=2*r)d+=` a${r} ${r} 0 0 1 ${-Math.min(2*r,cx-(x+r))} 0`;
+  for(let cy=y+h-r;cy>y+r;cy-=2*r)d+=` a${r} ${r} 0 0 1 0 ${-Math.min(2*r,cy-(y+r))}`;
+  return d+" Z";
+}
+function frameOverlay(frame,border,width){
+  const st=`fill="none" stroke="${border}" stroke-width="${width}" stroke-linejoin="round"`;
+  switch(frame){
+    case "rounded":return `<rect x="7" y="7" width="186" height="106" rx="26" ${st}/>`;
+    case "corner":return [[8,8,1,1],[192,8,-1,1],[192,112,-1,-1],[8,112,1,-1]].map(([x,y,dx,dy])=>
+      `<path d="M${x+34*dx} ${y} H${x} V${y+26*dy}" ${st} stroke-width="${width*1.6}" stroke-linecap="round"/>`).join("");
+    case "scalloped":return `<path d="${scallopPath(8,8,184,104,9)}" ${st}/>`;
+    case "ticket":return `<path d="M10 10 H190 V46 A13 13 0 0 0 190 74 V110 H10 V74 A13 13 0 0 0 10 46 Z" ${st}/>`;
+    case "dashedcut":return `<rect x="7" y="7" width="186" height="106" ${st} stroke-dasharray="9 6"/><text x="12" y="22" font-size="15" fill="${border}">✂</text>`;
+    default:return "";
+  }
+}
+function shapeSVG(kind,border,fill,width,dash,frame){
   const sh=SHAPES.find(s=>s[0]===kind)||SHAPES[0];
-  const attrs=`fill="${fill}" stroke="${border}" stroke-width="${width}"${dash?` stroke-dasharray="${dash}"`:""} stroke-linejoin="round"`;
-  return `<svg viewBox="0 0 200 120" preserveAspectRatio="none" aria-hidden="true">${sh[2](attrs).replace("__W2__",String(width*2.2))}</svg>`;
+  frame=frame||"simple";
+  let w=width,d=dash||"",stroke=border,defs="";
+  if(frame==="thick")w=width*2.4;
+  if(frame==="dashed")d="9 6";
+  if(frame==="dotted")d="1 6";
+  if(frame==="gradient"){stroke="url(#frameGrad)";defs=`<defs><linearGradient id="frameGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${border}"/><stop offset=".55" stop-color="#db2777"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>`;}
+  const attrs=`fill="${fill}" stroke="${frame==="none"?"none":stroke}" stroke-width="${w}"${d?` stroke-dasharray="${d}" stroke-linecap="round"`:""} stroke-linejoin="round"`;
+  let inner="";
+  if(frame==="double"){
+    const ia=`fill="none" stroke="${border}" stroke-width="${Math.max(1,width*0.7)}" stroke-linejoin="round"`;
+    inner=`<g transform="translate(100 60) scale(0.9 0.84) translate(-100 -60)">${sh[2](ia).replace("__W2__",String(width))}</g>`;
+  }
+  let shadow="";
+  if(frame==="shadow"){
+    const sa=`fill="rgba(20,40,70,.22)" stroke="rgba(20,40,70,.35)" stroke-width="${width}" stroke-linejoin="round"`;
+    shadow=`<g transform="translate(5 6)">${sh[2](sa).replace("__W2__",String(width*2.2))}</g>`;
+  }
+  return `<svg viewBox="0 0 200 120" preserveAspectRatio="none" aria-hidden="true" data-frame="${frame}">${defs}${shadow}${sh[2](attrs).replace("__W2__",String(w*2.2))}${inner}${frameOverlay(frame,border,width)}</svg>`;
+}
+function frameCss(frame,color,width){
+  width=width||1;
+  switch(frame){
+    case "none":return "border:none";
+    case "double":return `border:${width*3}px double ${color}`;
+    case "thick":return `border:${width*3}px solid ${color}`;
+    case "rounded":return `border:${width}px solid ${color};border-radius:16px`;
+    case "dashed":return `border:${width}px dashed ${color}`;
+    case "dotted":return `border:${width*1.6}px dotted ${color}`;
+    case "corner":return `border:${width}px solid ${color};outline:${width}px solid ${color};outline-offset:-7px;border-radius:4px`;
+    case "scalloped":return `border:${width}px solid ${color};border-radius:22px;outline:${width}px dashed ${color};outline-offset:3px`;
+    case "ticket":return `border:${width}px solid ${color};border-radius:6px 22px 6px 22px`;
+    case "shadow":return `border:${width}px solid ${color};box-shadow:5px 6px 0 rgba(20,40,70,.28)`;
+    case "gradient":return `border:${width*2}px solid transparent;background:linear-gradient(rgba(255,255,255,0),rgba(255,255,255,0)) padding-box,linear-gradient(135deg,${color},#db2777,#f59e0b) border-box`;
+    case "dashedcut":return `border:${width}px dashed ${color}`;
+    case "solid":return `border:${width}px solid ${color}`;
+    default:return `border:${width}px solid ${color}`;
+  }
+}
+function renderFramePicker(elId,current,onpick,color){
+  const el=$(elId);if(!el)return;
+  el.innerHTML=FRAMES.map(([id,name])=>
+    `<button type="button" class="frame-btn${current===id?" on":""}" data-frame="${id}">${shapeSVG("rectangle",color||"#0b5cad","#ffffff",3,"",id)}${name}</button>`).join("");
+  el.querySelectorAll(".frame-btn").forEach(b=>b.onclick=()=>onpick(b.dataset.frame));
 }
 
 /* ---------- tool 1: shape tags ---------- */
@@ -547,17 +645,28 @@ function renderShape(){
   const s=state.shape;
   let cols=Math.max(1,s.cols|0),rows=Math.max(1,s.rows|0);
   if(s.custom.on){const f=syncShapeCustom();cols=f.cols;rows=f.rows;}
+  const per=cols*rows;
+  const total=Math.max(1,Math.min(5000,s.total|0||per));
+  const pages=Math.max(1,Math.ceil(total/per));
+  const qi=$("#shQtyInfo");
+  if(qi)qi.innerHTML=`📄 <b>${s.paperSize} එකකට ප්‍රමාණය: ${per}</b> (${cols}×${rows})<br>අවශ්‍ය ප්‍රමාණය: <b>${total} tags</b> · අවශ්‍ය පිටු (sheets): <b>${pages}</b> · අන්තිම පිටුවේ tags: <b>${total-(pages-1)*per}</b>`;
   const text=s.lines.map(ln=>`<div style="font-family:${ln.font||"inherit"};font-size:${ln.size}px;font-weight:${ln.b?800:400};font-style:${ln.i?"italic":"normal"};text-decoration:${[ln.u?"underline":"",ln.s?"line-through":""].filter(Boolean).join(" ")||"none"};text-align:${ln.align};color:${ln.color};margin:${s.lineSpacing/2}px 0">${esc(ln.text)||"&nbsp;"}</div>`).join("");
   const sx=(s.overall/100)*(s.shapeW/100)*(s.stretch?1:0.82),sy=(s.overall/100)*(s.shapeH/100);
-  let tags="";
-  for(let i=0;i<cols*rows;i++){
-    const kind=(s.mixed&&s.overrides[i])||s.kind;
-    tags+=`<div class="tag${s.mixed&&i===(s.selectedTag||0)?" sel":""}" data-tag="${i}">
-      <div style="position:absolute;inset:0;transform:scale(${sx},${sy})">${shapeSVG(kind,s.border,s.fill,s.width,s.dash)}</div>
-      <div class="tag-text" style="transform:translateY(${s.textY}px)">${text}</div></div>`;
+  let html="";
+  for(let p=0;p<pages;p++){
+    let tags="";
+    for(let i=0;i<per;i++){
+      const idx=p*per+i;
+      if(idx>=total){tags+=`<div class="tag"></div>`;continue;}
+      const kind=(s.mixed&&s.overrides[idx])||s.kind;
+      tags+=`<div class="tag${s.mixed&&idx===(s.selectedTag||0)?" sel":""}" data-tag="${idx}">
+        <div style="position:absolute;inset:0;transform:scale(${sx},${sy})">${shapeSVG(kind,s.border,s.fill,s.width,s.dash,s.frame)}</div>
+        <div class="tag-text" style="transform:translateY(${s.textY}px)">${text}</div></div>`;
+    }
+    html+=`<div class="sheet" style="${sheetStyle(s.paperSize,s.paper)};transform:scale(${(state.zoom.shape||100)/100})"><div class="tag-grid" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr);gap:${s.gap}mm">${tags}</div></div>`;
   }
-  $("#shapePreview").innerHTML=`<div class="sheet" style="${sheetStyle(s.paperSize,s.paper)};transform:scale(${(state.zoom.shape||100)/100})"><div class="tag-grid" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr);gap:${s.gap}mm">${tags}</div></div>`;
-  $$("#shapePreview .tag").forEach(t=>t.onclick=()=>{if(!s.mixed)return;s.selectedTag=+t.dataset.tag;save();renderShape();toast("Tag #"+(s.selectedTag+1)+" තෝරුවා — දැන් හැඩය තෝරන්න");});
+  $("#shapePreview").innerHTML=html;
+  $$("#shapePreview .tag[data-tag]").forEach(t=>t.onclick=()=>{if(!s.mixed)return;s.selectedTag=+t.dataset.tag;save();renderShape();toast("Tag #"+(s.selectedTag+1)+" තෝරුවා — දැන් හැඩය තෝරන්න");});
 }
 
 
@@ -654,6 +763,18 @@ function bcExpanded(){
   else items.forEach(it=>{for(let i=0;i<Math.max(0,it.qty|0);i++)out.push({...it});});
   return out;
 }
+function bcPrintList(){
+  const b=state.barcode;
+  let list=(b.items&&b.items.length)?bcExpanded():[];
+  if(!b.reqOn)return list;
+  const req=Math.max(1,Math.min(10000,b.reqQty|0||1));
+  if(list.length>=req)return list.slice(0,req);
+  const last=list.length?list[list.length-1]:{code:b.start|0,name:b.item,price:b.price,qty:1};
+  const out=list.slice();
+  let nextCode=(parseFloat(last.code)||0)+1;
+  while(out.length<req){out.push({...last,code:nextCode,qty:1});nextCode++;}
+  return out;
+}
 function bcCustomFit(){
   const b=state.barcode,c=b.custom;
   const d=paperDims(b.paperSize,b.paper);return fitGrid(d.w,d.h,b.margin,c.w,c.h,b.colGap,b.rowGap);
@@ -700,24 +821,26 @@ function renderBarcode(){
   let cols=Math.max(1,b.cols|0),rows=Math.max(1,b.rows|0);
   if(b.custom.on){const f=syncBcCustom();cols=f.cols;rows=f.rows;}
   const per=cols*rows;
-  const list=b.items&&b.items.length?bcExpanded():[];
+  const list=bcPrintList();
   const qty=list.length||Math.max(1,b.qty|0||1),pages=Math.max(1,Math.ceil(qty/per));
   const pd=paperDims(b.paperSize,b.paper);
   const w=b.custom.on?b.custom.w:((pd.w-2*b.margin-(cols-1)*b.colGap)/cols);
   const h=b.custom.on?b.custom.h:((pd.h-2*b.margin-(rows-1)*b.rowGap)/rows);
   $("#bcSizeInfo").textContent=`Sticker size: ${w.toFixed(1)} × ${h.toFixed(1)} mm (${toUnit(w,b.custom.unit)} × ${toUnit(h,b.custom.unit)} ${b.custom.unit}) · පිටුවකට ${per} · stickers ${qty} · පිටු ${pages}`;
+  const bqi=$("#bcQtyInfo");
+  if(bqi)bqi.innerHTML=`📄 <b>${b.paperSize} එකකට ප්‍රමාණය: ${per}</b> (${cols}×${rows})<br>${b.reqOn?"අවශ්‍ය ප්‍රමාණය":"මුළු stickers"}: <b>${qty} stickers</b> · අවශ්‍ය පිටු (sheets): <b>${pages}</b> · අන්තිම පිටුවේ stickers: <b>${qty-(pages-1)*per}</b>`;
   $("#bcNext").textContent=composeCode(b.start|0);const cm=$("#bcCodeMeaning");if(cm)cm.textContent=codeMeaning();
-  const border=b.borderStyle==="none"?"none":`1px ${b.borderStyle} ${b.line}`;
+  const border=frameCss(b.borderStyle==="solid"?"simple":b.borderStyle,b.line,b.frameWidth||1);
   let html="";
   for(let p=0;p<pages;p++){
     let cells="";
     for(let i=0;i<per;i++){
       const idx=p*per+i,it=list[idx];
-      if(!it&&list.length){cells+=`<div class="bc" style="border:${border};background:${b.bg}"></div>`;continue;}
+      if(!it&&list.length){cells+=`<div class="bc" style="background-color:${b.bg};${border}"></div>`;continue;}
       const codeNum=it?it.code:(b.start|0)+idx;
       const code=composeCode(codeNum);const bcObj=barcodeFor(code);
       const itemName=it?it.name:b.item,price=it?it.price:b.price;
-      cells+=`<div class="bc" style="border:${border};background:${b.bg}">
+      cells+=`<div class="bc" style="background-color:${b.bg};${border}">
         ${b.show.shop&&b.shop?`<div class="shop" style="${elStyle("shop")};${fmtStyle(b.fmt.shop,"13px")};color:${b.fmt.shop.color||"#17212b"}">${esc(b.shop)}</div>`:""}
         ${b.show.item&&itemName?`<div class="item" style="${elStyle("item")};${fmtStyle(b.fmt.item,"11px")};color:${b.fmt.item.color||"#444444"}">${esc(itemName)}</div>`:""}
         ${!b.priceOnly&&b.show.bars?`<div style="width:92%;${elStyle("bars")}">${bcObj.svg}</div>`:""}
@@ -736,16 +859,23 @@ function renderBanner(){
   $("#bnSignFields").style.display=b.type==="plate"?"none":"block";
   $("#bnPlateFields").style.display=b.type==="plate"?"block":"none";
   const ff=b.font?`font-family:${b.font};`:"";
+  const copies=Math.max(1,Math.min(200,b.copies|0||1));
+  const perSheet=b.type==="plate"?(b.plateMode==="both"?2:1):1;
+  const perLabel=b.type==="plate"?(b.plateMode==="both"?"plates 2 (Rear+Front set 1)":"plate 1"):"banner 1";
+  const qi=$("#bnQtyInfo");
+  if(qi)qi.innerHTML=`📄 <b>${b.paperSize} එකකට ප්‍රමාණය: ${perLabel}</b><br>අවශ්‍ය ප්‍රමාණය: <b>${copies} පිටපත්</b> · අවශ්‍ය පිටු (sheets): <b>${copies}</b> · අන්තිම පිටුවේ: <b>${perLabel}</b>`;
+  const frame=frameCss(b.frame,b.border,b.frameWidth||6);
+  let one="";
   if(b.type==="plate"){
     const plate=esc((b.plate||"ABC 1234").toUpperCase());
     const rear=b.plateMode!=="front",front=b.plateMode!=="rear";
-    $("#bnPreview").innerHTML=`<div class="sheet" style="${sheetStyle(b.paperSize,b.paper)};transform:scale(${(state.zoom.banner||100)/100});background:${b.bg}"><div class="plate">
-      ${rear?`<div class="plate-box rear" style="border-color:${b.border};color:${(b.colors&&b.colors.plate)||b.text};${ff}"><div class="big" style="${fmtStyle(b.fmt.plate,"84px")}">${plate}</div></div>`:""}
-      ${front?`<div class="plate-box front" style="border-color:${b.border};color:${(b.colors&&b.colors.plate)||b.text};${ff}"><div class="big" style="${fmtStyle(b.fmt.plate,"84px")}">${plate}</div></div>`:""}
+    one=`<div class="sheet" style="${sheetStyle(b.paperSize,b.paper)};transform:scale(${(state.zoom.banner||100)/100});background:${b.bg}"><div class="plate">
+      ${rear?`<div class="plate-box rear" style="${frame};color:${(b.colors&&b.colors.plate)||b.text};${ff}"><div class="big" style="${fmtStyle(b.fmt.plate,"84px")}">${plate}</div></div>`:""}
+      ${front?`<div class="plate-box front" style="${frame};color:${(b.colors&&b.colors.plate)||b.text};${ff}"><div class="big" style="${fmtStyle(b.fmt.plate,"84px")}">${plate}</div></div>`:""}
     </div></div>`;
   }else{
     const tops={house:"හදිසි විකිණීම",room:"කාමර කුලියට",land:"ඉඩම විකිණීමට",shop:"නව කඩය විවෘතයි",tuition:"උපකාරක පන්ති"};
-    $("#bnPreview").innerHTML=`<div class="sheet" style="${sheetStyle(b.paperSize,b.paper)};transform:scale(${(state.zoom.banner||100)/100});background:${b.bg}"><div class="sign" style="border-color:${b.border};color:${b.text};${ff}">
+    one=`<div class="sheet" style="${sheetStyle(b.paperSize,b.paper)};transform:scale(${(state.zoom.banner||100)/100});background:${b.bg}"><div class="sign" style="${frame};color:${b.text};${ff}">
       <div class="top" style="${fmtStyle(b.fmt.top,"30px")};color:${(b.colors&&b.colors.top)||"#ffffff"}">${tops[b.type]||""}</div>
       <h3 style="${fmtStyle(b.fmt.head,"58px")};color:${(b.colors&&b.colors.head)||b.text}">${esc(b.head)}</h3>
       <div class="second" style="${fmtStyle(b.fmt.second,"32px")};color:${(b.colors&&b.colors.second)||b.text}">${esc(b.second)}</div>
@@ -753,6 +883,7 @@ function renderBanner(){
       <div class="phone" style="${fmtStyle(b.fmt.phone,"38px")};color:${(b.colors&&b.colors.phone)||b.border}">📞 ${esc(b.phone)}</div>
     </div></div>`;
   }
+  $("#bnPreview").innerHTML=one.repeat(copies);
 }
 /* ---------- wiring ---------- */
 function switchTool(name){
@@ -784,7 +915,7 @@ function wordExport(tool){
     const cell=s.lines.map(ln=>`<div style="text-align:${ln.align};font-size:${ln.size}pt;${ln.b?"font-weight:bold;":""}${ln.i?"font-style:italic;":""}text-decoration:${[ln.u?"underline":"",ln.s?"line-through":""].filter(Boolean).join(" ")||"none"};color:${ln.color}">${esc(ln.text)}</div>`).join("");
     let rows="";for(let r=0;r<s.rows;r++){rows+="<tr>";for(let c=0;c<s.cols;c++)rows+=`<td style="border:2px solid ${s.border};padding:14px">${cell}</td>`;rows+="</tr>";}
     body=`<table style="width:100%;border-collapse:separate;border-spacing:8px">${rows}</table>`;}
-  else if(tool==="barcode"){title="Barcode Tags";const b=state.barcode,list=bcExpanded();
+  else if(tool==="barcode"){title="Barcode Tags";const b=state.barcode,list=bcPrintList();
     let rows="";const cols=Math.max(1,b.cols|0);
     for(let i=0;i<list.length;i+=cols){rows+="<tr>";for(let c=0;c<cols;c++){const it=list[i+c];
       rows+=it?`<td style="border:1px dashed #999;padding:8px;text-align:center;background:${b.bg}"><b style="color:${b.fmt.shop.color||"#17212b"}">${esc(b.shop)}</b><br><span style="color:${b.fmt.item.color||"#444444"}">${esc(it.name)}</span><br><span style="color:${b.fmt.code.color||"#17212b"}">${esc(composeCode(it.code))}</span><br><b style="color:${b.fmt.price.color||"#17212b"}">Rs. ${(parseFloat(it.price)||0).toFixed(b.decimals??2)}</b></td>`:"<td></td>";}rows+="</tr>";}
@@ -826,9 +957,12 @@ function renderShPresets(){$("#shPresets").innerHTML=SH_PRESETS.map(([n,bd,fl])=
 renderShPresets();
 $("#clearLines").onclick=()=>{state.shape.lines.forEach(ln=>ln.text="");save();renderLines();renderShape();toast("Text ඔක්කොම clear කළා");};
 $("#applyAllLineColor").onclick=()=>{const c=$("#allLineColor").value;state.shape.lines.forEach(ln=>ln.color=c);save();renderLines();renderShape();toast("අකුරු පාට සියලු පේළිවලට දැම්මා");};
-bind("#shBorder",state.shape,"border",renderShape);
+bind("#shBorder",state.shape,"border",()=>{syncShFrame();renderShape();});
 bind("#shFill",state.shape,"fill",renderShape);
 bind("#shDash",state.shape,"dash",renderShape);
+function syncShFrame(){renderFramePicker("#shFramePicker",state.shape.frame,id=>{state.shape.frame=id;save();syncShFrame();renderShape();},state.shape.border);}
+syncShFrame();
+bind("#shTotal",state.shape,"total",renderShape,true);
 bind("#shWidth",state.shape,"width",()=>{$("#shWidthVal").textContent=state.shape.width;renderShape();},true);
 $("#shWidthVal").textContent=state.shape.width;
 bind("#shCols",state.shape,"cols",()=>{renderGridPresets();renderShape();},true);
@@ -883,7 +1017,11 @@ bind("#bcRows",state.barcode,"rows",()=>{renderBcPresets();renderBarcode();},tru
 bind("#bcMargin",state.barcode,"margin",renderBarcode,true);
 bind("#bcColGap",state.barcode,"colGap",renderBarcode,true);
 bind("#bcRowGap",state.barcode,"rowGap",renderBarcode,true);
+$("#bcBorderStyle").innerHTML=FRAMES.map(([id,name])=>`<option value="${id}">${name}</option>`).join("");
+if(state.barcode.borderStyle==="dashed")state.barcode.borderStyle="dashedcut";
 bind("#bcBorderStyle",state.barcode,"borderStyle",renderBarcode);
+bind("#bcFrameWidth",state.barcode,"frameWidth",()=>{$("#bcFrameWidthVal").textContent=state.barcode.frameWidth;renderBarcode();},true);
+$("#bcFrameWidthVal").textContent=state.barcode.frameWidth||1;
 bind("#bcBg",state.barcode,"bg",renderBarcode);
 bind("#bcLine",state.barcode,"line",renderBarcode);
 $$("#bcModes .chip").forEach(c=>c.onclick=()=>{state.barcode.mode=c.dataset.mode;save();renderBcItems();renderBarcode();});
@@ -906,7 +1044,7 @@ $("#bcQuickSet").onclick=()=>{
     state.barcode.items.push({code:+m[1],name:"",price,qty:+m[2]});added++;}
   save();renderBcItems();renderBarcode();toast(added?`Quick codes ${added} එකතු කළා`:"උදා: 79-5 80-10 විදියට type කරන්න");};
 $("#bcMarkPrinted").onclick=()=>{
-  const total=bcExpanded().length||1;
+  const total=bcPrintList().length||1;
   state.barcode.start=(state.barcode.start|0)+total;$("#bcStart").value=state.barcode.start;
   save();renderBarcode();toast("Mark Printed — Next: "+$("#bcNext").textContent);};
 $("#bcEl").onchange=e=>{state.barcode.el=e.target.value;save();renderBcToggles();};
@@ -964,6 +1102,11 @@ bind("#bnPhone",state.banner,"phone",renderBanner);
 bind("#bnPlate",state.banner,"plate",renderBanner);
 
 bind("#bnPlateMode",state.banner,"plateMode",renderBanner);
+function syncBnFrame(){renderFramePicker("#bnFramePicker",state.banner.frame,id=>{state.banner.frame=id;save();syncBnFrame();renderBanner();},state.banner.border);}
+syncBnFrame();
+bind("#bnFrameWidth",state.banner,"frameWidth",()=>{$("#bnFrameWidthVal").textContent=state.banner.frameWidth;renderBanner();},true);
+$("#bnFrameWidthVal").textContent=state.banner.frameWidth||6;
+bind("#bnCopies",state.banner,"copies",renderBanner,true);
 bind("#bnPaperSize",state.banner,"paperSize",renderBanner);
 bind("#bnPaper",state.banner,"paper",renderBanner);
 bind("#bnBg",state.banner,"bg",renderBanner);
@@ -990,6 +1133,21 @@ $$("#bnFmtRow [data-bnfmt]").forEach(b=>b.onclick=()=>{
   save();syncBnFmt();renderBanner();});
 $("#bnZoom").value=state.zoom.banner;$("#bnZoomVal").textContent=state.zoom.banner;
 $("#bnZoom").oninput=e=>{state.zoom.banner=+e.target.value;$("#bnZoomVal").textContent=e.target.value;save();renderBanner();};
+function qtyQuick(elId,values,get,set){
+  const el=$(elId);if(!el)return;
+  el.innerHTML=values.map(v=>`<button type="button" class="chip${get()===v?" on":""}" data-q="${v}">${v}</button>`).join("");
+  el.querySelectorAll("[data-q]").forEach(btn=>btn.onclick=()=>{set(+btn.dataset.q);});
+}
+function syncQtyQuick(){
+  qtyQuick("#shQtyQuick",[12,24,36,50,100],()=>state.shape.total|0,v=>{state.shape.total=v;$("#shTotal").value=v;save();syncQtyQuick();renderShape();});
+  qtyQuick("#bcQtyQuick",[50,100,200,250,500],()=>state.barcode.reqOn?state.barcode.reqQty|0:-1,v=>{state.barcode.reqQty=v;state.barcode.reqOn=true;$("#bcReqQty").value=v;$("#bcReqOn").checked=true;save();syncQtyQuick();renderBarcode();});
+  qtyQuick("#bnQtyQuick",[1,2,5,10,20],()=>state.banner.copies|0,v=>{state.banner.copies=v;$("#bnCopies").value=v;save();syncQtyQuick();renderBanner();});
+}
+bind("#bcReqOn",state.barcode,"reqOn",()=>{syncQtyQuick();renderBarcode();});
+bind("#bcReqQty",state.barcode,"reqQty",()=>{syncQtyQuick();renderBarcode();},true);
+$("#shTotal").addEventListener("input",syncQtyQuick);
+$("#bnCopies").addEventListener("input",syncQtyQuick);
+syncQtyQuick();
 applyDark();renderDetails();syncBcFmt();syncBnFmt();
 renderShapePicker();renderLines();renderGridPresets();syncShapeCustom();renderShape();
 renderBcPresets();renderBcItems();renderBcToggles();syncBcCustom();renderBarcode();renderBanner();
