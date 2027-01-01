@@ -1788,7 +1788,7 @@ renderBcPresets();renderBcItems();renderBcToggles();syncBcCustom();renderBarcode
 switchTool(state.tool||"shape");
 loadStoredLegacyFonts();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{for(const k in installedLegacyCache)delete installedLegacyCache[k];updateLegacyHint();renderShape();renderBanner();});
-if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")){let swReloaded=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloaded)return;swReloaded=true;location.reload()});navigator.serviceWorker.register("sw.js").then(r=>{r.update()}).catch(()=>{})}
 </script>
 <div id="logoOverlay" hidden style="position:fixed;inset:0;z-index:999;background:radial-gradient(circle at 50% 40%,#1d4ed8,#0b1e4b 75%);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px">
 <button id="logoClose" aria-label="Close" style="position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:20px;cursor:pointer">✕</button>
