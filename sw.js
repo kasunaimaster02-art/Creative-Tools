@@ -1,5 +1,5 @@
-const CACHE = "creative-tools-v13";
-const CORE = ["./", "./index.html", "./manifest.webmanifest","./icon-192.png","./icon-512.png"];
+const CACHE = "creative-tools-v14";
+const CORE = ["./", "./index.html", "./manifest.webmanifest","./icon-192.png","./icon-512.png","./stickers.js"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });

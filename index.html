@@ -154,6 +154,13 @@ body.dark .preview-wrap{background:#141e2b}
 .preview-note{background:#fff7e0;border:1.5px dashed #d97706;color:#7c4a03;border-radius:12px;padding:11px 14px;margin:0 auto 14px;font-size:14px;font-weight:600;text-align:center}
 body.dark .preview-note{background:#3a2c10;color:#ffd98a}
 .tag-photo{display:block;margin:0 auto 4px;object-fit:contain}
+.tag-art{object-fit:contain;flex:none;cursor:grab;touch-action:none;user-select:none;-webkit-user-drag:none}
+.pack-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;margin:8px 0}
+.pack-card{border:2px solid #cfdce8;border-radius:12px;background:#fff;padding:6px 4px;text-align:center;cursor:pointer;font-size:12px;font-weight:700;color:#17212b}
+body.dark .pack-card{background:#1d2a3a;color:#e8f0f8;border-color:#33475b}
+.pack-card img{width:100%;height:56px;object-fit:contain;display:block}
+.pack-card.sel{border-color:#0b5cad;box-shadow:0 0 0 2px rgba(11,92,173,.35)}
+.pack-card .none-ic{height:56px;display:flex;align-items:center;justify-content:center;font-size:24px}
 .tag-flex{display:flex;align-items:center;gap:6px;width:100%}
 .banner-logo{display:block;margin:0 auto 10px;object-fit:contain;max-width:70%}
 .draft-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
@@ -172,6 +179,7 @@ body.dark .preview-note{background:#3a2c10;color:#ffd98a}
   .preview-note{display:none!important}
 }
 </style>
+<script src="stickers.js" defer></script>
 </head>
 <body>
 <header>
@@ -249,13 +257,19 @@ body.dark .preview-note{background:#3a2c10;color:#ffd98a}
     <div class="actions"><button class="btn" id="preset3" type="button">3-Line Preset</button><button class="btn" id="dottedBlank" type="button">Dotted Blank</button><button class="btn primary" id="addLine" type="button">+ Add Line</button><button class="btn" id="clearLines" type="button">Clear All Text</button></div>
     <div class="grid2"><div><label>සියලු පේළිවල අකුරු පාට</label><input type="color" id="allLineColor" value="#17212b"></div>
     <div><label>&nbsp;</label><button class="btn" id="applyAllLineColor" type="button" style="width:100%">පාට සියල්ලටම දාන්න</button></div></div>
-    <label>📷 Tag එකට Photo / Logo එකක් (අවශ්‍ය නම්)</label>
+    <h2 style="margin-top:16px" data-en="Stickers & Photo" data-si="🎨 Stickers සහ Photo එක">🎨 Stickers සහ Photo එක</h2>
+    <p class="hint">Sticker pack එකක් තෝරුවම එක එක tag එකට වෙන වෙනම sticker එකක් වැටෙනවා (12ක් මාරු වෙවී). නැත්නම් ඔබේම photo එකක් දාන්න. ප්‍රමාණයයි තැනයි sliders වලින්, නැත්නම් preview එකේ පළවෙනි tag එකේ sticker/photo එක අල්ලලා drag කරලා හදන්න.</p>
+    <div class="pack-grid" id="stickerPackGrid"><p class="hint">Stickers load වෙනවා…</p></div>
+    <label>📷 නැත්නම් ඔබේම Photo / Logo එකක් දාන්න</label>
     <input type="file" id="shPhotoFile" accept="image/*">
+    <label><input type="checkbox" id="shArtShow" checked style="width:auto"> Sticker / Photo එක පෙන්වන්න</label>
     <div class="grid2">
-      <div><label>Photo ප්‍රමාණය: <span id="shPhotoSizeVal">26</span>%</label><input type="range" id="shPhotoSize" min="10" max="60" value="26"></div>
-      <div><label>Photo තැන</label><select id="shPhotoPos"><option value="top">උඩින් (Top)</option><option value="left">වමෙන් (Left)</option><option value="right">දකුණෙන් (Right)</option></select></div>
+      <div><label>ප්‍රමාණය (Size): <span id="shArtSizeVal">30</span>%</label><input type="range" id="shArtSize" min="10" max="70" value="30"></div>
+      <div><label>තැන (Position)</label><select id="shArtPos"><option value="right">දකුණෙන් (Right)</option><option value="left">වමෙන් (Left)</option><option value="top">උඩින් (Top)</option><option value="bottom">යටින් (Bottom)</option></select></div>
+      <div><label>Move X: <span id="shArtXVal">0</span>px</label><input type="range" id="shArtX" min="-60" max="60" value="0"></div>
+      <div><label>Move Y: <span id="shArtYVal">0</span>px</label><input type="range" id="shArtY" min="-60" max="60" value="0"></div>
     </div>
-    <div class="actions"><button class="btn" id="shPhotoRemove" type="button">Photo එක අයින් කරන්න</button><button class="btn" id="translateLines" type="button">🌐 Translate Lines (සිං ⇄ EN)</button></div>
+    <div class="actions"><button class="btn" id="shArtResetPos" type="button">තැන Reset කරන්න</button><button class="btn" id="shPhotoRemove" type="button">Photo එක අයින් කරන්න</button><button class="btn" id="translateLines" type="button">🌐 Translate Lines (සිං ⇄ EN)</button></div>
     <div id="lineList"></div>
     <label>Line Spacing: <span id="shLineSpacingVal">4</span>px</label><input type="range" id="shLineSpacing" min="0" max="24" value="4">
   </div>
@@ -740,7 +754,7 @@ const DEFAULTS={
   tool:"shape",dark:false,lang:"si",zoom:{shape:100,barcode:100,banner:100},
   shape:{kind:"rectangle",border:"#5aa028",fill:"#ffffff",width:3,dash:"",frame:"simple",total:12,cols:2,rows:6,gap:4,stretch:true,overall:100,textY:0,shapeW:100,shapeH:100,lineSpacing:4,paper:"portrait",paperSize:"A4",mixed:false,overrides:{},selectedTag:0,custom:{on:false,unit:"mm",w:80,h:40,d:50},
     details:{type:"school",autoLive:false,fields:{student:{v:"Nimal Perera",show:true},school:{v:"Example School",show:true},address:{v:"Example Road, Colombo",show:false},phone:{v:"07X XXX XXXX",show:false},teacher:{v:"Mrs. Example",show:false},grade:{v:"Grade 3",show:true},admission:{v:"1234",show:false},year:{v:"2027",show:false},subject:{v:"Mathematics",show:false}}},
-    photo:{data:"",size:26,pos:"top"},lines:[{text:"Nimal Perera",size:18,b:true,i:false,u:false,s:false,align:"center",color:"#17212b",font:""},
+    photo:{data:"",size:26,pos:"top"},art:{mode:"none",pack:"",offset:0,size:30,pos:"right",x:0,y:0,show:true},lines:[{text:"Nimal Perera",size:18,b:true,i:false,u:false,s:false,align:"center",color:"#17212b",font:""},
            {text:"Grade 3",size:14,b:false,i:false,u:false,s:false,align:"center",color:"#17212b",font:""},
            {text:"Example School",size:14,b:false,i:false,u:false,s:false,align:"center",color:"#17212b",font:""}]},
   barcode:{shop:"Example Shop",item:"CR Book 80p",price:"250",prefix:"SHOP",start:79,qty:100,priceOnly:false,cols:5,rows:20,margin:5,colGap:2,rowGap:1.5,mode:"batch",
@@ -770,6 +784,7 @@ try{const saved=localStorage.getItem("jmcToolsV1");if(saved){const s=JSON.parse(
   if(!Array.isArray(state.barcode.items)||!state.barcode.items.length)state.barcode.items=JSON.parse(JSON.stringify(DEFAULTS.barcode.items));
 }}catch(e){}
 if(!state.shape.photo)state.shape.photo={data:"",size:26,pos:"top"};
+if(!state.shape.art)state.shape.art={mode:state.shape.photo.data?"photo":"none",pack:"",offset:0,size:state.shape.photo.size||30,pos:state.shape.photo.pos||"right",x:0,y:0,show:true};
 if(!state.banner.logo)state.banner.logo={data:"",size:22};
 if(state.banner.plateSeparate===undefined)state.banner.plateSeparate=false;
 let PRINT_ALL=false;const PREVIEW_CAP=3;
@@ -974,10 +989,23 @@ function renderShape(){
   const qi=$("#shQtyInfo");
   if(qi)qi.innerHTML=`📄 <b>${s.paperSize} එකකට ප්‍රමාණය: ${per}</b> (${cols}×${rows})<br>අවශ්‍ය ප්‍රමාණය: <b>${total} tags</b> · අවශ්‍ය පිටු (sheets): <b>${pages}</b> · අන්තිම පිටුවේ tags: <b>${total-(pages-1)*per}</b>`;
   const linesHtml=s.lines.map(ln=>`<div lang="si" class="si-text" style="font-family:${effectiveFont(ln.font)};font-size:${ln.size}px;font-weight:${ln.b?800:400};font-style:${ln.i?"italic":"normal"};text-decoration:${[ln.u?"underline":"",ln.s?"line-through":""].filter(Boolean).join(" ")||"none"};text-align:${ln.align};color:${ln.color};margin:${s.lineSpacing/2}px 0">${displayHTML(ln.text,ln.font)||"&nbsp;"}</div>`).join("");
-  const ph=s.photo||{data:"",size:26,pos:"top"};
-  const photoImg=ph.data?`<img class="tag-photo" alt="" src="${ph.data}" style="width:${ph.size||26}%">`:"";
-  const text=!photoImg?linesHtml:(ph.pos==="top"?photoImg+linesHtml:
-    `<div class="tag-flex" style="flex-direction:${ph.pos==="right"?"row-reverse":"row"}"><img class="tag-photo" alt="" src="${ph.data}" style="width:${ph.size||26}%;margin:0"><div style="flex:1;min-width:0">${linesHtml}</div></div>`);
+  const art=s.art||{mode:"none",size:30,pos:"right",x:0,y:0,show:true};
+  const pack=(window.CT_STICKER_PACKS||[]).find(pk=>pk.id===art.pack);
+  const artSrc=idx=>{
+    if(!art.show)return "";
+    if(art.mode==="sticker"&&pack)return pack.items[(idx+(art.offset||0))%pack.items.length];
+    if(art.mode==="photo"&&s.photo&&s.photo.data)return s.photo.data;
+    return "";
+  };
+  const tagContent=idx=>{
+    const src=artSrc(idx);
+    if(!src)return linesHtml;
+    const effW=(art.pos==="left"||art.pos==="right")?Math.min(art.size||30,42):(art.size||30);
+    const img=`<img class="tag-art" data-art="1" alt="" draggable="false" src="${src}" style="width:${effW}%;transform:translate(${art.x||0}px,${art.y||0}px)">`;
+    if(art.pos==="top")return `<div style="display:flex;flex-direction:column;align-items:center;width:100%">${img}<div style="min-width:0;width:100%">${linesHtml}</div></div>`;
+    if(art.pos==="bottom")return `<div style="display:flex;flex-direction:column;align-items:center;width:100%"><div style="min-width:0;width:100%">${linesHtml}</div>${img}</div>`;
+    return `<div class="tag-flex" style="flex-direction:${art.pos==="right"?"row-reverse":"row"}">${img}<div style="flex:1;min-width:0">${linesHtml}</div></div>`;
+  };
   const sx=Math.min(1,(s.overall/100)*(s.shapeW/100)*(s.stretch?1:0.82)),sy=Math.min(1,(s.overall/100)*(s.shapeH/100));
   const pdS=paperDims(s.paperSize,s.paper);
   const gridStyle=s.custom.on?(()=>{const wh=shapeCustomWH();
@@ -992,7 +1020,7 @@ function renderShape(){
       const kind=(s.mixed&&s.overrides[idx])||s.kind;
       tags+=`<div class="tag${s.mixed&&idx===(s.selectedTag||0)?" sel":""}" data-tag="${idx}">
         <div style="position:absolute;inset:0;transform:scale(${sx},${sy})">${shapeSVG(kind,s.border,s.fill,s.width,s.dash,s.frame)}</div>
-        <div class="tag-text" style="transform:translateY(${s.textY}px)">${text}</div></div>`;
+        <div class="tag-text" style="transform:translateY(${s.textY}px)">${tagContent(idx)}</div></div>`;
     }
     html+=`<div class="sheet" style="${sheetStyle(s.paperSize,s.paper,10)};transform:scale(${(state.zoom.shape||100)/100})"><div class="tag-grid" style="${gridStyle}">${tags}</div></div>`;
   }
@@ -1001,10 +1029,19 @@ function renderShape(){
   const firstTag=$("#shapePreview .tag[data-tag] .tag-text");
   if(firstTag){
     const cell=firstTag.parentElement;
-    const fit=Math.min(1,(cell.clientHeight*0.76)/Math.max(1,firstTag.scrollHeight));
+    const fit=Math.min(1,(cell.clientHeight*0.76)/Math.max(1,firstTag.scrollHeight),(cell.clientWidth*0.94)/Math.max(1,firstTag.scrollWidth));
     if(fit<1)$$("#shapePreview .tag-text").forEach(el=>{el.style.transform=`translateY(${s.textY}px) scale(${fit.toFixed(3)})`;});
   }
   $$("#shapePreview .tag[data-tag]").forEach(t=>t.onclick=()=>{if(!s.mixed)return;s.selectedTag=+t.dataset.tag;save();renderShape();toast("Tag #"+(s.selectedTag+1)+" තෝරුවා — දැන් හැඩය තෝරන්න");});
+  const dragImg=$("#shapePreview .tag[data-tag] .tag-art");
+  if(dragImg){dragImg.title="අල්ලලා drag කරලා තැන හදන්න";
+    dragImg.addEventListener("pointerdown",e=>{e.preventDefault();dragImg.setPointerCapture(e.pointerId);
+      const sx0=e.clientX,sy0=e.clientY,ox=s.art.x||0,oy=s.art.y||0;
+      const mv=ev=>{s.art.x=Math.max(-60,Math.min(60,Math.round(ox+ev.clientX-sx0)));s.art.y=Math.max(-60,Math.min(60,Math.round(oy+ev.clientY-sy0)));
+        $$("#shapePreview .tag-art").forEach(im=>im.style.transform=`translate(${s.art.x}px,${s.art.y}px)`);
+        const xv=$("#shArtX"),yv=$("#shArtY");if(xv){xv.value=s.art.x;$("#shArtXVal").textContent=s.art.x;}if(yv){yv.value=s.art.y;$("#shArtYVal").textContent=s.art.y;}};
+      const up=()=>{dragImg.removeEventListener("pointermove",mv);dragImg.removeEventListener("pointerup",up);save();};
+      dragImg.addEventListener("pointermove",mv);dragImg.addEventListener("pointerup",up);});}
 }
 
 
@@ -1308,8 +1345,13 @@ function wordExport(tool){
   let body="",title="Creative Tools";
   if(tool==="shape"){title="Name Tags";const s=state.shape;
     const cell=s.lines.map(ln=>`<div lang="si" style="font-family:${effectiveFont(ln.font)};letter-spacing:0;text-align:${ln.align};font-size:${ln.size}pt;${ln.b?"font-weight:bold;":""}${ln.i?"font-style:italic;":""}text-decoration:${[ln.u?"underline":"",ln.s?"line-through":""].filter(Boolean).join(" ")||"none"};color:${ln.color}">${esc(ln.text)}</div>`).join("");
-    const photoHtml=s.photo&&s.photo.data?`<div style="text-align:center"><img src="${s.photo.data}" style="width:${s.photo.size||26}%"></div>`:"";
-    let rows="";for(let r=0;r<s.rows;r++){rows+="<tr>";for(let c=0;c<s.cols;c++)rows+=`<td style="${wordBorder(s.frame,s.border,s.width)};background:${s.fill};padding:14px">${photoHtml}${cell}</td>`;rows+="</tr>";}
+    const artW=s.art||{mode:"none",size:30,show:true};
+    const packW=(window.CT_STICKER_PACKS||[]).find(pk=>pk.id===artW.pack);
+    const artHtmlW=idx=>{if(!artW.show)return "";let src="";
+      if(artW.mode==="sticker"&&packW)src=packW.items[(idx+(artW.offset||0))%packW.items.length];
+      else if(artW.mode==="photo"&&s.photo&&s.photo.data)src=s.photo.data;
+      return src?`<div style="text-align:${artW.pos==="left"?"left":artW.pos==="right"?"right":"center"}"><img src="${src}" style="width:${artW.size||30}%"></div>`:"";};
+    let rows="";for(let r=0;r<s.rows;r++){rows+="<tr>";for(let c=0;c<s.cols;c++){const idx=r*s.cols+c;rows+=`<td style="${wordBorder(s.frame,s.border,s.width)};background:${s.fill};padding:14px">${artW.pos==="bottom"?cell+artHtmlW(idx):artHtmlW(idx)+cell}</td>`;}rows+="</tr>";}
     body=`<table style="width:100%;border-collapse:separate;border-spacing:8px">${rows}</table>`;}
   else if(tool==="barcode"){title="Barcode Tags";const b=state.barcode,list=bcPrintList();
     let rows="";const cols=Math.max(1,b.cols|0);
@@ -1570,6 +1612,7 @@ function normalizeState(src){
   for(const k of["shape","barcode","banner"])if(s[k])Object.assign(out[k],JSON.parse(JSON.stringify(s[k])));
   out.shape.custom=Object.assign({},DEFAULTS.shape.custom,(s.shape||{}).custom||{});
   out.shape.photo=Object.assign({},DEFAULTS.shape.photo,(s.shape||{}).photo||{});
+  out.shape.art=Object.assign({},DEFAULTS.shape.art,(s.shape||{}).art||{});
   out.shape.overrides=(s.shape||{}).overrides||{};
   if(!Array.isArray(out.shape.lines)||!out.shape.lines.length)out.shape.lines=JSON.parse(JSON.stringify(DEFAULTS.shape.lines));
   out.shape.details=Object.assign(JSON.parse(JSON.stringify(DEFAULTS.shape.details)),(s.shape||{}).details||{});
@@ -1599,7 +1642,7 @@ function syncInputs(){
   setVal("#shCols",sh.cols);setVal("#shRows",sh.rows);setVal("#shGap",sh.gap);
   setVal("#shStretch",sh.stretch);setVal("#shPaper",sh.paper);setVal("#shPaperSize",sh.paperSize);setVal("#shMixed",sh.mixed);
   for(const [id,key,valId] of [["#shOverall","overall","#shOverallVal"],["#shTextY","textY","#shTextYVal"],["#shShapeW","shapeW","#shShapeWVal"],["#shShapeH","shapeH","#shShapeHVal"],["#shLineSpacing","lineSpacing","#shLineSpacingVal"]]){setVal(id,sh[key]);$(valId).textContent=sh[key];}
-  setVal("#shPhotoSize",(sh.photo||{}).size||26);$("#shPhotoSizeVal").textContent=(sh.photo||{}).size||26;setVal("#shPhotoPos",(sh.photo||{}).pos||"top");
+  {const a=sh.art||DEFAULTS.shape.art;setVal("#shArtSize",a.size||30);$("#shArtSizeVal").textContent=a.size||30;setVal("#shArtPos",a.pos||"right");setVal("#shArtX",a.x||0);$("#shArtXVal").textContent=a.x||0;setVal("#shArtY",a.y||0);$("#shArtYVal").textContent=a.y||0;setVal("#shArtShow",a.show!==false);renderStickerPacks();}
   setVal("#shZoom",state.zoom.shape);$("#shZoomVal").textContent=state.zoom.shape;
   setVal("#bcShop",bc.shop);setVal("#bcItem",bc.item);setVal("#bcPrice",bc.price);setVal("#bcPrefix",bc.prefix);setVal("#bcPrefix2",bc.prefix);
   setVal("#bcStart",bc.start);setVal("#bcQty",bc.qty);setVal("#bcPriceOnly",bc.priceOnly);
@@ -1750,12 +1793,32 @@ function readImageDownscaled(file,maxPx,cb){
 }
 $("#shPhotoFile").addEventListener("change",e=>{
   const file=e.target.files[0];if(!file)return;
-  readImageDownscaled(file,400,data=>{state.shape.photo=Object.assign({},state.shape.photo,{data});save();renderShape();toast("Tag photo එක දැම්මා ✓");});
+  readImageDownscaled(file,400,data=>{state.shape.photo=Object.assign({},state.shape.photo,{data});state.shape.art.mode="photo";state.shape.art.show=true;save();renderStickerPacks();syncArtInputs();renderShape();toast("Tag photo එක දැම්මා ✓ ප්‍රමාණය/තැන sliders වලින් හදන්න");});
   e.target.value="";
 });
-$("#shPhotoSize").addEventListener("input",e=>{state.shape.photo.size=+e.target.value;$("#shPhotoSizeVal").textContent=e.target.value;save();renderShape();});
-$("#shPhotoPos").addEventListener("change",e=>{state.shape.photo.pos=e.target.value;save();renderShape();});
-$("#shPhotoRemove").onclick=()=>{state.shape.photo.data="";save();renderShape();toast("Photo එක අයින් කළා");};
+function renderStickerPacks(){
+  const grid=$("#stickerPackGrid");if(!grid)return;
+  const packs=window.CT_STICKER_PACKS||[];
+  if(!packs.length){grid.innerHTML='<p class="hint">Stickers load වෙනවා…</p>';return;}
+  const a=state.shape.art;
+  grid.innerHTML=`<button type="button" class="pack-card${a.mode==="none"?" sel":""}" data-pack=""><span class="none-ic">🚫</span>නැහැ (None)</button>`+
+    packs.map(pk=>`<button type="button" class="pack-card${a.mode==="sticker"&&a.pack===pk.id?" sel":""}" data-pack="${pk.id}"><img alt="" src="${pk.items[0]}">${esc(pk.nameSi)}</button>`).join("");
+  $$("#stickerPackGrid [data-pack]").forEach(b=>b.onclick=()=>{
+    if(b.dataset.pack){state.shape.art.mode="sticker";state.shape.art.pack=b.dataset.pack;state.shape.art.show=true;}
+    else{state.shape.art.mode="none";}
+    save();renderStickerPacks();syncArtInputs();renderShape();
+    toast(b.dataset.pack?"Sticker pack එක දැම්මා ✓ එක එක tag එකට වෙනස් sticker එකක්":"Sticker එක අයින් කළා");});
+}
+function syncArtInputs(){const a=state.shape.art;setVal("#shArtSize",a.size||30);$("#shArtSizeVal").textContent=a.size||30;setVal("#shArtPos",a.pos||"right");setVal("#shArtX",a.x||0);$("#shArtXVal").textContent=a.x||0;setVal("#shArtY",a.y||0);$("#shArtYVal").textContent=a.y||0;setVal("#shArtShow",a.show!==false);}
+if(window.CT_STICKER_PACKS)renderStickerPacks();
+window.addEventListener("load",()=>{renderStickerPacks();renderShape();});
+$("#shArtSize").addEventListener("input",e=>{state.shape.art.size=+e.target.value;$("#shArtSizeVal").textContent=e.target.value;save();renderShape();});
+$("#shArtPos").addEventListener("change",e=>{state.shape.art.pos=e.target.value;save();renderShape();});
+$("#shArtX").addEventListener("input",e=>{state.shape.art.x=+e.target.value;$("#shArtXVal").textContent=e.target.value;save();renderShape();});
+$("#shArtY").addEventListener("input",e=>{state.shape.art.y=+e.target.value;$("#shArtYVal").textContent=e.target.value;save();renderShape();});
+$("#shArtShow").addEventListener("change",e=>{state.shape.art.show=e.target.checked;save();renderShape();});
+$("#shArtResetPos").onclick=()=>{state.shape.art.x=0;state.shape.art.y=0;save();syncArtInputs();renderShape();};
+$("#shPhotoRemove").onclick=()=>{state.shape.photo.data="";if(state.shape.art.mode==="photo")state.shape.art.mode="none";save();renderStickerPacks();renderShape();toast("Photo එක අයින් කළා");};
 $("#bnLogoFile").addEventListener("change",e=>{
   const file=e.target.files[0];if(!file)return;
   readImageDownscaled(file,500,data=>{state.banner.logo=Object.assign({},state.banner.logo,{data});save();renderBanner();toast("Banner logo එක දැම්මා ✓");});
