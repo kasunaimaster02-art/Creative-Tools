@@ -8,7 +8,7 @@
 <style id="pageStyle">@page{size:A4;margin:0}</style>
 <meta name="theme-color" content="#0b5cad">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230b5cad'/%3E%3Ctext x='50' y='66' font-size='44' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box}html,body{margin:0;padding:0}
 body{font-family:"Noto Sans Sinhala",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:normal;background:#eef3f8;color:#17212b;padding-bottom:78px}
@@ -41,7 +41,7 @@ input[type=color]{padding:4px;height:44px}input[type=range]{padding:0}
 .line-tools button.on{background:#0b5cad;color:#fff;border-color:#0b5cad}
 .line-tools input[type=color]{width:48px;height:40px}
 .preview-wrap{min-width:0}
-.sheet{background:#fff;width:100%;aspect-ratio:210/297;box-shadow:0 4px 22px rgba(20,40,70,.18);margin:0 auto 16px;padding:4.5%;overflow:hidden}
+.sheet{background:#fff;width:100%;aspect-ratio:210/297;box-shadow:0 4px 22px rgba(20,40,70,.18);margin:0 auto 16px;padding:calc(var(--padmm,10)/var(--pwmm,210)*100%);overflow:hidden}
 .sheet.landscape{aspect-ratio:297/210}
 .tag-grid{display:grid;width:100%;height:100%}
 .tag{position:relative;display:flex;align-items:center;justify-content:center;overflow:visible}
@@ -134,6 +134,31 @@ body.dark .preview-wrap{background:#141e2b}
   .btn{min-height:46px}.chip{min-height:42px}
   nav#bottomNav button{min-height:56px}
 }
+
+/* ===== mobile floating Preview button + full-screen preview overlay ===== */
+#btnMobilePreview{display:none}
+#previewOverlay{display:none}
+@media(max-width:1023px){
+  #btnMobilePreview{display:flex;align-items:center;gap:7px;position:fixed;right:14px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:40;border:0;border-radius:999px;padding:14px 20px;background:linear-gradient(90deg,#0b5cad,#12805c);color:#fff;font-size:16px;font-weight:800;box-shadow:0 8px 24px rgba(11,92,173,.45);cursor:pointer;min-height:52px}
+  #btnMobilePreview:active{transform:scale(.97)}
+  #previewOverlay.open{display:flex;flex-direction:column;position:fixed;inset:0;z-index:60;background:#dfe9f3}
+  body.dark #previewOverlay.open{background:#141e2b}
+  .pv-head{display:flex;align-items:center;gap:9px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top));background:linear-gradient(90deg,#084a8a,#0b5cad 55%,#12805c);color:#fff}
+  .pv-head b{flex:1;font-size:16px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pv-head .btn{padding:10px 13px;font-size:14px;min-height:44px}
+  #pvClose{border:0;background:rgba(255,255,255,.2);color:#fff;width:44px;height:44px;border-radius:12px;font-size:19px;font-weight:800;cursor:pointer;flex:none}
+  #pvBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  #pvBody .sheet{transform:none!important;width:100%;margin:0 auto 14px}
+  body.pv-open{overflow:hidden}
+}
+.preview-note{background:#fff7e0;border:1.5px dashed #d97706;color:#7c4a03;border-radius:12px;padding:11px 14px;margin:0 auto 14px;font-size:14px;font-weight:600;text-align:center}
+body.dark .preview-note{background:#3a2c10;color:#ffd98a}
+.tag-photo{display:block;margin:0 auto 4px;object-fit:contain}
+.tag-flex{display:flex;align-items:center;gap:6px;width:100%}
+.banner-logo{display:block;margin:0 auto 10px;object-fit:contain;max-width:70%}
+.draft-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.draft-row input,.draft-row select{flex:1;min-width:140px;width:auto}
+@media print{#btnMobilePreview,#previewOverlay,#draftCard{display:none!important}}
 @media print{
   body{padding:0;background:#fff}
   header,nav#bottomNav,.controls,.actions,.toast{display:none!important}
@@ -143,7 +168,8 @@ body.dark .preview-wrap{background:#141e2b}
   .layout{display:block}
   .tool{display:none!important}.tool.active{display:block!important}
   .preview-wrap{padding:0}
-  .sheet{width:var(--pw,210mm);height:var(--ph,297mm);aspect-ratio:auto;box-shadow:none;margin:0;padding:10mm;page-break-after:always;overflow:hidden}
+  .sheet{width:var(--pw,210mm);height:var(--ph,297mm);aspect-ratio:auto;box-shadow:none;margin:0;padding:calc(var(--padmm,10)*1mm);page-break-after:always;overflow:hidden}
+  .preview-note{display:none!important}
 }
 </style>
 </head>
@@ -152,24 +178,32 @@ body.dark .preview-wrap{background:#141e2b}
   <div class="logo">C</div>
   <div style="flex:1;min-width:0"><h1>Creative Tools</h1><p>Shape Tags · Barcode Tags · Banners &amp; Plates</p></div>
   <button class="hbtn" id="btnUndo" type="button" title="Undo">↩</button>
+  <button class="hbtn" id="btnRedo" type="button" title="Redo">↪</button>
   <button class="hbtn" id="btnLang" type="button">EN/සිං</button>
   <button class="hbtn" id="btnDark" type="button">🌙</button>
   <button class="hbtn" id="btnInstall" type="button" style="display:none">⬇ Install</button>
 </header>
 <main>
+<details class="card" id="draftCard">
+  <summary style="font-weight:800;cursor:pointer;font-size:16px" data-en="💾 Drafts & Backup — named saves" data-si="💾 Drafts & Backup — නම් දාලා save කරන්න">💾 Drafts &amp; Backup — නම් දාලා save කරන්න</summary>
+  <p class="hint" data-en="Save named drafts on this device, load/delete them, or export a JSON backup file." data-si="නමක් දාලා draft save කරන්න, load/delete කරන්න, JSON backup file එකක් export/import කරන්න. Browser data clear කළත් backup එකෙන් ආපහු ගන්න පුළුවන්.">නමක් දාලා draft save කරන්න, load/delete කරන්න, JSON backup file එකක් export/import කරන්න. Browser data clear කළත් backup එකෙන් ආපහු ගන්න පුළුවන්.</p>
+  <div class="draft-row"><input id="draftName" placeholder="Draft නම (උදා: Grade 3 Tags)"><button class="btn primary" id="draftSave" type="button">💾 Save Draft</button></div>
+  <div class="draft-row"><select id="draftList" aria-label="Saved drafts"></select><button class="btn" id="draftLoad" type="button">Load</button><button class="btn" id="draftDelete" type="button">🗑️ Delete</button></div>
+  <div class="draft-row"><button class="btn" id="backupExport" type="button">⬇ JSON Backup Export</button><label class="btn" style="margin:0;cursor:pointer">⬆ JSON Backup Import<input type="file" id="backupImport" accept=".json,application/json" style="display:none"></label></div>
+</details>
 
 <!-- ============ TOOL 1: SHAPE NAME TAGS ============ -->
 <section class="tool active" id="tool-shape">
 <div class="layout">
 <div class="controls">
   <div class="card">
-    <h2>🏷️ Shape Name Tags — හැඩැති Name Tags</h2>
+    <h2 data-en="🏷️ Shape Name Tags" data-si="🏷️ Shape Name Tags — හැඩැති Name Tags">🏷️ Shape Name Tags — හැඩැති Name Tags</h2>
     <p class="hint">හැඩය තෝරන්න, පාට හදන්න, text lines දාන්න. A4 sheet එකේ preview එක පේනවා.</p>
     <div class="actions">
       <button class="btn green" data-print>🖨️ Print</button>
       <button class="btn primary" data-print>⬇ Save PDF</button>
       <button class="btn" data-word="shape" type="button">Word (.doc)</button>
-      <button class="btn" id="shJpg" type="button">Save JPG</button>
+      <button class="btn" data-jpg="shape" type="button">Save JPG</button>
       <button class="btn" data-sample type="button">Sample</button>
       <button class="btn" data-reset type="button">Reset / Clear</button>
     </div>
@@ -206,7 +240,7 @@ body.dark .preview-wrap{background:#141e2b}
     <div class="actions"><button class="btn primary" id="dtBuild" type="button">⚡ Auto build lines</button></div>
   </div>
   <div class="card">
-    <h2>Text Lines — පේළි</h2>
+    <h2 data-en="Text Lines" data-si="Text Lines — පේළි">Text Lines — පේළි</h2>
     <p class="hint">එක පේළියකට එක විස්තරයක්. Bold/Italic/Underline/Strikethrough, align, පාට, font වෙන වෙනම හදන්න පුළුවන්. Helakuru Unicode සිංහල එහෙමම type කරන්න — අකුරු කැඩෙන්නේ නැහැ. FM / 4U font එකක් තෝරුවොත්, ඒ font file එක යටින් upload කළාම (හෝ device එකේ install කරලා තිබුණොත්) Unicode අකුරු ඒ font එකෙන් පේනවා; නැත්නම් Noto Sans Sinhala එකෙන් හරියටම පේනවා.</p>
     <label>FM / 4U font file එක upload කරන්න (font එක device එකේමයි, upload වෙන්නේ නැහැ)</label>
     <div class="grid2"><div><select id="legacyFamily" aria-label="FM 4U font family"></select></div>
@@ -215,11 +249,18 @@ body.dark .preview-wrap{background:#141e2b}
     <div class="actions"><button class="btn" id="preset3" type="button">3-Line Preset</button><button class="btn" id="dottedBlank" type="button">Dotted Blank</button><button class="btn primary" id="addLine" type="button">+ Add Line</button><button class="btn" id="clearLines" type="button">Clear All Text</button></div>
     <div class="grid2"><div><label>සියලු පේළිවල අකුරු පාට</label><input type="color" id="allLineColor" value="#17212b"></div>
     <div><label>&nbsp;</label><button class="btn" id="applyAllLineColor" type="button" style="width:100%">පාට සියල්ලටම දාන්න</button></div></div>
+    <label>📷 Tag එකට Photo / Logo එකක් (අවශ්‍ය නම්)</label>
+    <input type="file" id="shPhotoFile" accept="image/*">
+    <div class="grid2">
+      <div><label>Photo ප්‍රමාණය: <span id="shPhotoSizeVal">26</span>%</label><input type="range" id="shPhotoSize" min="10" max="60" value="26"></div>
+      <div><label>Photo තැන</label><select id="shPhotoPos"><option value="top">උඩින් (Top)</option><option value="left">වමෙන් (Left)</option><option value="right">දකුණෙන් (Right)</option></select></div>
+    </div>
+    <div class="actions"><button class="btn" id="shPhotoRemove" type="button">Photo එක අයින් කරන්න</button><button class="btn" id="translateLines" type="button">🌐 Translate Lines (සිං ⇄ EN)</button></div>
     <div id="lineList"></div>
     <label>Line Spacing: <span id="shLineSpacingVal">4</span>px</label><input type="range" id="shLineSpacing" min="0" max="24" value="4">
   </div>
   <div class="card">
-    <h2>A4 Grid — එක sheet එකක tags ගණන</h2>
+    <h2 data-en="Paper Grid — tags per sheet" data-si="A4 Grid — එක sheet එකක tags ගණන">A4 Grid — එක sheet එකක tags ගණන</h2>
     <div class="qty-box" id="shQtyInfo">A4 එකකට ප්‍රමාණය: —</div>
     <label class="qty-label">🖨️ අවශ්‍ය ප්‍රමාණය (Print Quantity) — හරියටම මේ tags ගණන print වෙනවා</label>
     <input type="number" class="qty-input" id="shTotal" min="1" max="5000" value="12">
@@ -259,12 +300,13 @@ body.dark .preview-wrap{background:#141e2b}
 <div class="layout">
 <div class="controls">
   <div class="card">
-    <h2>▦ Barcode &amp; Price Tags</h2>
+    <h2 data-en="▦ Barcode &amp; Price Tags" data-si="▦ Barcode &amp; Price Tags — බාර්කෝඩ් සහ මිල ටැග්">▦ Barcode &amp; Price Tags</h2>
     <p class="hint">කඩේ නම, බඩුව, code එකයි මිලයි දාන්න. Barcode එක CODE128 විදියට auto හැදෙනවා.</p>
     <div class="actions">
       <button class="btn green" data-print>🖨️ Print</button>
       <button class="btn primary" data-print>⬇ Save PDF</button>
       <button class="btn" data-word="barcode" type="button">Word (.doc)</button>
+      <button class="btn" data-jpg="barcode" type="button">Save JPG</button>
       <button class="btn" data-sample type="button">Sample</button>
       <button class="btn" data-reset type="button">Reset / Clear</button>
     </div>
@@ -305,7 +347,7 @@ body.dark .preview-wrap{background:#141e2b}
     <p class="hint">Shop Name / Item Name / Code Text / Price වෙන වෙනම තෝරලා එකිනෙකට වෙනම පාට දාන්න පුළුවන්. Barcode Bars තෝරුවොත් bars වල පාටත් වෙනස් වෙනවා.</p>
   </div>
   <div class="card">
-    <h2>Items, Prices &amp; Quantities — බඩු ලැයිස්තුව</h2>
+    <h2 data-en="Items, Prices &amp; Quantities" data-si="Items, Prices &amp; Quantities — බඩු ලැයිස්තුව">Items, Prices &amp; Quantities — බඩු ලැයිස්තුව</h2>
     <div class="chips" id="bcModes">
       <button type="button" class="chip" data-mode="batch">Batch Qty</button>
       <button type="button" class="chip" data-mode="sequence">Sequence</button>
@@ -389,12 +431,13 @@ body.dark .preview-wrap{background:#141e2b}
 <div class="layout">
 <div class="controls">
   <div class="card">
-    <h2>📣 Banners &amp; Number Plates</h2>
+    <h2 data-en="📣 Banners &amp; Number Plates" data-si="📣 Banners &amp; Number Plates — බැනර් සහ අංක තහඩු">📣 Banners &amp; Number Plates</h2>
     <p class="hint">ගෙවල්/කාමර කුලී දැන්වීම් සහ වාහන අංක තහඩු.</p>
     <div class="actions">
       <button class="btn green" data-print>🖨️ Print</button>
       <button class="btn primary" data-print>⬇ Save PDF</button>
       <button class="btn" data-word="banner" type="button">Word (.doc)</button>
+      <button class="btn" data-jpg="banner" type="button">Save JPG</button>
       <button class="btn" data-sample type="button">Sample</button>
       <button class="btn" data-reset type="button">Reset / Clear</button>
     </div>
@@ -434,6 +477,14 @@ body.dark .preview-wrap{background:#141e2b}
       <div><label>Text පාට (සියල්ලටම)</label><input type="color" id="bnText" value="#17212b"></div>
       <div><label>Border පාට</label><input type="color" id="bnBorder" value="#0b5cad"></div>
     </div>
+    <label>📷 Banner Logo / Photo එකක් (අවශ්‍ය නම්)</label>
+    <input type="file" id="bnLogoFile" accept="image/*">
+    <div class="grid2">
+      <div><label>Logo ප්‍රමාණය: <span id="bnLogoSizeVal">22</span>%</label><input type="range" id="bnLogoSize" min="8" max="60" value="22"></div>
+      <div><label>&nbsp;</label><button class="btn" id="bnLogoRemove" type="button" style="width:100%">Logo එක අයින් කරන්න</button></div>
+    </div>
+    <div class="actions"><button class="btn" id="translateBanner" type="button">🌐 Translate (සිං ⇄ EN)</button></div>
+    <label><input type="checkbox" id="bnPlateSeparate" style="width:auto"> Number plates වෙන වෙනම පිටු දෙකකට (Rear පිටුව 1, Front පිටුව 2)</label>
     <label>රාමුව (Frame වර්ගය)</label>
     <div class="frames" id="bnFramePicker"></div>
     <label>Frame ඝනකම: <span id="bnFrameWidthVal">6</span>px</label>
@@ -459,6 +510,16 @@ body.dark .preview-wrap{background:#141e2b}
   <button data-tool="barcode"><span>▦</span>Barcode</button>
   <button data-tool="banner"><span>📣</span>Banners</button>
 </nav>
+
+<button id="btnMobilePreview" type="button" aria-label="Preview බලන්න">👁 Preview</button>
+<div id="previewOverlay" role="dialog" aria-modal="true" aria-label="Preview">
+  <div class="pv-head"><b id="pvTitle">👁 Preview</b>
+    <button class="btn green" data-print type="button">🖨️ Print</button>
+    <button class="btn primary" data-print type="button">⬇ PDF</button>
+    <button id="pvClose" type="button" aria-label="වහන්න">✕</button>
+  </div>
+  <div id="pvBody"></div>
+</div>
 <div class="toast" id="toast"></div>
 <script>
 "use strict";
@@ -679,7 +740,7 @@ const DEFAULTS={
   tool:"shape",dark:false,lang:"si",zoom:{shape:100,barcode:100,banner:100},
   shape:{kind:"rectangle",border:"#5aa028",fill:"#ffffff",width:3,dash:"",frame:"simple",total:12,cols:2,rows:6,gap:4,stretch:true,overall:100,textY:0,shapeW:100,shapeH:100,lineSpacing:4,paper:"portrait",paperSize:"A4",mixed:false,overrides:{},selectedTag:0,custom:{on:false,unit:"mm",w:80,h:40,d:50},
     details:{type:"school",autoLive:false,fields:{student:{v:"Nimal Perera",show:true},school:{v:"Example School",show:true},address:{v:"Example Road, Colombo",show:false},phone:{v:"07X XXX XXXX",show:false},teacher:{v:"Mrs. Example",show:false},grade:{v:"Grade 3",show:true},admission:{v:"1234",show:false},year:{v:"2027",show:false},subject:{v:"Mathematics",show:false}}},
-    lines:[{text:"Nimal Perera",size:18,b:true,i:false,u:false,s:false,align:"center",color:"#17212b",font:""},
+    photo:{data:"",size:26,pos:"top"},lines:[{text:"Nimal Perera",size:18,b:true,i:false,u:false,s:false,align:"center",color:"#17212b",font:""},
            {text:"Grade 3",size:14,b:false,i:false,u:false,s:false,align:"center",color:"#17212b",font:""},
            {text:"Example School",size:14,b:false,i:false,u:false,s:false,align:"center",color:"#17212b",font:""}]},
   barcode:{shop:"Example Shop",item:"CR Book 80p",price:"250",prefix:"SHOP",start:79,qty:100,priceOnly:false,cols:5,rows:20,margin:5,colGap:2,rowGap:1.5,mode:"batch",
@@ -688,7 +749,7 @@ const DEFAULTS={
     elStyles:{shop:{w:100,h:100,x:0,y:0},item:{w:100,h:100,x:0,y:0},bars:{w:100,h:100,x:0,y:0},code:{w:100,h:100,x:0,y:0},price:{w:100,h:100,x:0,y:0}},
     borderStyle:"dashedcut",frameWidth:1,reqOn:false,reqQty:100,bg:"#ffffff",line:"#b9c6d4",paper:"portrait",paperSize:"A4",digits:4,catDigit:"",yearDigit:"",bcType:"code128",decimals:2,
     barsColor:"#111111",fmt:{shop:{b:true,i:false,u:false,s:false,size:100,color:"#17212b"},item:{b:false,i:false,u:false,s:false,size:100,color:"#444444"},code:{b:false,i:false,u:false,s:false,size:100,color:"#17212b"},price:{b:true,i:false,u:false,s:false,size:100,color:"#17212b"}},custom:{on:false,unit:"mm",w:38.4,h:12.9}},
-  banner:{type:"house",paper:"portrait",paperSize:"A4",plateMode:"both",font:"",frame:"simple",frameWidth:6,copies:1,bg:"#ffffff",text:"#17212b",border:"#0b5cad",
+  banner:{type:"house",paper:"portrait",paperSize:"A4",plateMode:"both",plateSeparate:false,logo:{data:"",size:22},font:"",frame:"simple",frameWidth:6,copies:1,bg:"#ffffff",text:"#17212b",border:"#0b5cad",
     colors:{head:"#17212b",second:"#33475b",detail:"#33475b",phone:"#0b5cad",plate:"#111111",top:"#ffffff"},fmt:{head:{b:true,i:false,u:false,s:false,size:100},second:{b:true,i:false,u:false,s:false,size:100},detail:{b:false,i:false,u:false,s:false,size:100},phone:{b:true,i:false,u:false,s:false,size:100},plate:{b:true,i:false,u:false,s:false,size:100},top:{b:true,i:false,u:false,s:false,size:100}},head:"නිවසක් විකිණීමට ඇත",second:"HOUSE FOR SALE",detail:"කාමර 3 | නාන කාමර 2 | පර්චස් 12",phone:"07X XXX XXXX",plate:"ABC 1234"}
 };
 let state=JSON.parse(JSON.stringify(DEFAULTS));
@@ -708,10 +769,17 @@ try{const saved=localStorage.getItem("jmcToolsV1");if(saved){const s=JSON.parse(
   state.banner.colors=Object.assign({},DEFAULTS.banner.colors,(s.banner||{}).colors||{});
   if(!Array.isArray(state.barcode.items)||!state.barcode.items.length)state.barcode.items=JSON.parse(JSON.stringify(DEFAULTS.barcode.items));
 }}catch(e){}
-let saveT=null;const undoStack=[];
-function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{const prev=localStorage.getItem("jmcToolsV1");const cur=JSON.stringify(state);
-  if(prev&&prev!==cur){undoStack.push(prev);if(undoStack.length>30)undoStack.shift();}
-  localStorage.setItem("jmcToolsV1",cur);}catch(e){}},250);}
+if(!state.shape.photo)state.shape.photo={data:"",size:26,pos:"top"};
+if(!state.banner.logo)state.banner.logo={data:"",size:22};
+if(state.banner.plateSeparate===undefined)state.banner.plateSeparate=false;
+let PRINT_ALL=false;const PREVIEW_CAP=3;
+const previewPages=pages=>PRINT_ALL?pages:Math.min(pages,PREVIEW_CAP);
+const previewNote=(pages,per,unit)=>pages>PREVIEW_CAP&&!PRINT_ALL?`<div class="preview-note">👁 Preview එකේ මුල් පිටු ${PREVIEW_CAP} විතරයි පෙන්වන්නේ (phone එක slow නොවෙන්න). Print/PDF කළාම පිටු ${pages}ම (${unit}) print වෙනවා.</div>`:"";
+let saveT=null;
+const undoStack=[],redoStack=[];let lastSnapshot=JSON.stringify(state),applyingState=false;
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{const cur=JSON.stringify(state);
+  if(!applyingState&&lastSnapshot&&lastSnapshot!==cur){undoStack.push(lastSnapshot);if(undoStack.length>40)undoStack.shift();redoStack.length=0;}
+  lastSnapshot=cur;localStorage.setItem("jmcToolsV1",cur);}catch(e){}},250);}
 
 /* ---------- units ---------- */
 const UNIT_MM={mm:1,cm:10,inch:25.4};
@@ -724,7 +792,7 @@ function fitGrid(pageW,pageH,margin,w,h,gapX,gapY){
 }
 const PAPERS={A4:[210,297],A3:[297,420],A5:[148,210],Legal:[216,356],Letter:[216,279],B5:[176,250]};
 function paperDims(size,orient){const d=PAPERS[size]||PAPERS.A4;return orient==="landscape"?{w:d[1],h:d[0]}:{w:d[0],h:d[1]};}
-function sheetStyle(size,orient){const d=paperDims(size,orient);return `aspect-ratio:${d.w}/${d.h};--pw:${d.w}mm;--ph:${d.h}mm`;}
+function sheetStyle(size,orient,pad){const d=paperDims(size,orient);return `aspect-ratio:${d.w}/${d.h};--pw:${d.w}mm;--ph:${d.h}mm;--pwmm:${d.w};--phmm:${d.h};--padmm:${pad==null?10:pad}`;}
 function setPrintPage(size,orient){const d=paperDims(size,orient);$("#pageStyle").textContent=`@page{size:${d.w}mm ${d.h}mm;margin:0}`;}
 const FONTS=[["","Clean Sans (Default)"],["Arial,Helvetica,sans-serif","Arial"],["'Times New Roman',serif","Times New Roman"],["Georgia,serif","Georgia"],["Verdana,sans-serif","Verdana"],["Tahoma,sans-serif","Tahoma"],["'Trebuchet MS',sans-serif","Trebuchet"],["'Courier New',monospace","Courier"],["Impact,sans-serif","Impact"],["'Comic Sans MS',cursive","Comic Sans"],["'Palatino Linotype',serif","Palatino"],["Poppins,sans-serif","Poppins"],["'Playfair Display',serif","Playfair Display"],
 ["'FM Bindumathi','Noto Sans Sinhala',sans-serif","FM Bindumathi (සිංහල)"],["'FM Malithi','Noto Sans Sinhala',sans-serif","FM Malithi (සිංහල)"],["'FM Ganganee','Noto Sans Sinhala',sans-serif","FM Ganganee (සිංහල)"],["'FM Derana','Noto Sans Sinhala',sans-serif","FM Derana (සිංහල)"],
@@ -905,10 +973,18 @@ function renderShape(){
   const pages=Math.max(1,Math.ceil(total/per));
   const qi=$("#shQtyInfo");
   if(qi)qi.innerHTML=`📄 <b>${s.paperSize} එකකට ප්‍රමාණය: ${per}</b> (${cols}×${rows})<br>අවශ්‍ය ප්‍රමාණය: <b>${total} tags</b> · අවශ්‍ය පිටු (sheets): <b>${pages}</b> · අන්තිම පිටුවේ tags: <b>${total-(pages-1)*per}</b>`;
-  const text=s.lines.map(ln=>`<div lang="si" class="si-text" style="font-family:${effectiveFont(ln.font)};font-size:${ln.size}px;font-weight:${ln.b?800:400};font-style:${ln.i?"italic":"normal"};text-decoration:${[ln.u?"underline":"",ln.s?"line-through":""].filter(Boolean).join(" ")||"none"};text-align:${ln.align};color:${ln.color};margin:${s.lineSpacing/2}px 0">${displayHTML(ln.text,ln.font)||"&nbsp;"}</div>`).join("");
+  const linesHtml=s.lines.map(ln=>`<div lang="si" class="si-text" style="font-family:${effectiveFont(ln.font)};font-size:${ln.size}px;font-weight:${ln.b?800:400};font-style:${ln.i?"italic":"normal"};text-decoration:${[ln.u?"underline":"",ln.s?"line-through":""].filter(Boolean).join(" ")||"none"};text-align:${ln.align};color:${ln.color};margin:${s.lineSpacing/2}px 0">${displayHTML(ln.text,ln.font)||"&nbsp;"}</div>`).join("");
+  const ph=s.photo||{data:"",size:26,pos:"top"};
+  const photoImg=ph.data?`<img class="tag-photo" alt="" src="${ph.data}" style="width:${ph.size||26}%">`:"";
+  const text=!photoImg?linesHtml:(ph.pos==="top"?photoImg+linesHtml:
+    `<div class="tag-flex" style="flex-direction:${ph.pos==="right"?"row-reverse":"row"}"><img class="tag-photo" alt="" src="${ph.data}" style="width:${ph.size||26}%;margin:0"><div style="flex:1;min-width:0">${linesHtml}</div></div>`);
   const sx=Math.min(1,(s.overall/100)*(s.shapeW/100)*(s.stretch?1:0.82)),sy=Math.min(1,(s.overall/100)*(s.shapeH/100));
-  let html="";
-  for(let p=0;p<pages;p++){
+  const pdS=paperDims(s.paperSize,s.paper);
+  const gridStyle=s.custom.on?(()=>{const wh=shapeCustomWH();
+    return `grid-template-columns:repeat(${cols},${(wh.w/(pdS.w-20)*100).toFixed(4)}%);grid-template-rows:repeat(${rows},${(wh.h/(pdS.h-20)*100).toFixed(4)}%);gap:${s.gap}mm;justify-content:space-between;align-content:space-between`;})()
+    :`grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr);gap:${s.gap}mm`;
+  let html=previewNote(pages,per,total+" tags");
+  for(let p=0;p<previewPages(pages);p++){
     let tags="";
     for(let i=0;i<per;i++){
       const idx=p*per+i;
@@ -918,7 +994,7 @@ function renderShape(){
         <div style="position:absolute;inset:0;transform:scale(${sx},${sy})">${shapeSVG(kind,s.border,s.fill,s.width,s.dash,s.frame)}</div>
         <div class="tag-text" style="transform:translateY(${s.textY}px)">${text}</div></div>`;
     }
-    html+=`<div class="sheet" style="${sheetStyle(s.paperSize,s.paper)};transform:scale(${(state.zoom.shape||100)/100})"><div class="tag-grid" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr);gap:${s.gap}mm">${tags}</div></div>`;
+    html+=`<div class="sheet" style="${sheetStyle(s.paperSize,s.paper,10)};transform:scale(${(state.zoom.shape||100)/100})"><div class="tag-grid" style="${gridStyle}">${tags}</div></div>`;
   }
   $("#shapePreview").innerHTML=html;updateLegacyHint();
   // Auto-fit: many/long lines shrink to stay inside the tag (pilla never clipped)
@@ -1095,8 +1171,11 @@ function renderBarcode(){
   if(bqi)bqi.innerHTML=`📄 <b>${b.paperSize} එකකට ප්‍රමාණය: ${per}</b> (${cols}×${rows})<br>${b.reqOn?"අවශ්‍ය ප්‍රමාණය":"මුළු stickers"}: <b>${qty} stickers</b> · අවශ්‍ය පිටු (sheets): <b>${pages}</b> · අන්තිම පිටුවේ stickers: <b>${qty-(pages-1)*per}</b>`;
   $("#bcNext").textContent=composeCode(b.start|0);const cm=$("#bcCodeMeaning");if(cm)cm.textContent=codeMeaning();
   const border=frameCss(b.borderStyle==="solid"?"simple":b.borderStyle,b.line,b.frameWidth||1);
-  let html="";
-  for(let p=0;p<pages;p++){
+  const bcGrid=b.custom.on?
+    `grid-template-columns:repeat(${cols},${(b.custom.w/(pd.w-2*b.margin)*100).toFixed(4)}%);grid-template-rows:repeat(${rows},${(b.custom.h/(pd.h-2*b.margin)*100).toFixed(4)}%);column-gap:${b.colGap}mm;row-gap:${b.rowGap}mm;justify-content:space-between;align-content:space-between`
+    :`grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr);column-gap:${b.colGap}mm;row-gap:${b.rowGap}mm`;
+  let html=previewNote(pages,per,qty+" stickers");
+  for(let p=0;p<previewPages(pages);p++){
     let cells="";
     for(let i=0;i<per;i++){
       const idx=p*per+i,it=list[idx];
@@ -1112,7 +1191,7 @@ function renderBarcode(){
         ${b.show.price&&price!==""&&price!=null?`<div class="price" style="${elStyle("price")};${fmtStyle(b.fmt.price,"15px")};color:${b.fmt.price.color||"#17212b"}">Rs. ${esc((parseFloat(price)||0).toFixed(b.decimals??2))}</div>`:""}
       </div>`;
     }
-    html+=`<div class="sheet" style="${sheetStyle(b.paperSize,b.paper)};transform:scale(${(state.zoom.barcode||100)/100});padding:${b.margin/2.1}%"><div class="bc-grid" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr);column-gap:${b.colGap}mm;row-gap:${b.rowGap}mm">${cells}</div></div>`;
+    html+=`<div class="sheet" style="${sheetStyle(b.paperSize,b.paper,b.margin)};transform:scale(${(state.zoom.barcode||100)/100})"><div class="bc-grid" style="${bcGrid}">${cells}</div></div>`;
   }
   $("#bcPreview").innerHTML=html;
 }
@@ -1125,22 +1204,26 @@ function renderBanner(){
   $("#bnPlateFields").style.display=b.type==="plate"?"block":"none";
   const ff=`font-family:${effectiveFont(b.font)};`;
   const copies=Math.max(1,Math.min(200,b.copies|0||1));
-  const perSheet=b.type==="plate"?(b.plateMode==="both"?2:1):1;
-  const perLabel=b.type==="plate"?(b.plateMode==="both"?"plates 2 (Rear+Front set 1)":"plate 1"):"banner 1";
+  const separate=b.type==="plate"&&b.plateMode==="both"&&b.plateSeparate;
+  const sheetsTotal=separate?copies*2:copies;
+  const perLabel=b.type==="plate"?(b.plateMode==="both"?(separate?"plate 1 (වෙන වෙනම පිටු)":"plates 2 (Rear+Front set 1)"):"plate 1"):"banner 1";
   const qi=$("#bnQtyInfo");
-  if(qi)qi.innerHTML=`📄 <b>${b.paperSize} එකකට ප්‍රමාණය: ${perLabel}</b><br>අවශ්‍ය ප්‍රමාණය: <b>${copies} පිටපත්</b> · අවශ්‍ය පිටු (sheets): <b>${copies}</b> · අන්තිම පිටුවේ: <b>${perLabel}</b>`;
+  if(qi)qi.innerHTML=`📄 <b>${b.paperSize} එකකට ප්‍රමාණය: ${perLabel}</b><br>අවශ්‍ය ප්‍රමාණය: <b>${copies} පිටපත්</b> · අවශ්‍ය පිටු (sheets): <b>${sheetsTotal}</b> · අන්තිම පිටුවේ: <b>${perLabel}</b>`;
   const frame=frameCss(b.frame,b.border,b.frameWidth||6);
   let one="";
   if(b.type==="plate"){
     const plateRaw=b.plate||"ABC 1234";const plate=displayHTML(hasSinhala(plateRaw)?plateRaw:plateRaw.toUpperCase(),b.font);
     const rear=b.plateMode!=="front",front=b.plateMode!=="rear";
-    one=`<div class="sheet" style="${sheetStyle(b.paperSize,b.paper)};transform:scale(${(state.zoom.banner||100)/100});background:${b.bg}"><div class="plate">
+    const plateSheet=(cls)=>`<div class="sheet" style="${sheetStyle(b.paperSize,b.paper,10)};transform:scale(${(state.zoom.banner||100)/100});background:${b.bg}"><div class="plate"><div class="plate-box ${cls}${hasSinhala(plateRaw)?" si-text":""}" lang="si" style="${frame};color:${(b.colors&&b.colors.plate)||b.text};${ff}"><div class="big" style="${fmtStyle(b.fmt.plate,"84px")}">${plate}</div></div></div></div>`;
+    one=separate?plateSheet("rear")+plateSheet("front")
+      :`<div class="sheet" style="${sheetStyle(b.paperSize,b.paper,10)};transform:scale(${(state.zoom.banner||100)/100});background:${b.bg}"><div class="plate">
       ${rear?`<div class="plate-box rear${hasSinhala(plateRaw)?" si-text":""}" lang="si" style="${frame};color:${(b.colors&&b.colors.plate)||b.text};${ff}"><div class="big" style="${fmtStyle(b.fmt.plate,"84px")}">${plate}</div></div>`:""}
       ${front?`<div class="plate-box front${hasSinhala(plateRaw)?" si-text":""}" lang="si" style="${frame};color:${(b.colors&&b.colors.plate)||b.text};${ff}"><div class="big" style="${fmtStyle(b.fmt.plate,"84px")}">${plate}</div></div>`:""}
     </div></div>`;
   }else{
     const tops={house:"හදිසි විකිණීම",room:"කාමර කුලියට",land:"ඉඩම විකිණීමට",shop:"නව කඩය විවෘතයි",tuition:"උපකාරක පන්ති"};
-    one=`<div class="sheet" style="${sheetStyle(b.paperSize,b.paper)};transform:scale(${(state.zoom.banner||100)/100});background:${b.bg}"><div class="sign si-text" lang="si" style="${frame};color:${b.text};${ff}">
+    const logoImg=b.logo&&b.logo.data?`<img class="banner-logo" alt="" src="${b.logo.data}" style="width:${b.logo.size||22}%">`:"";
+    one=`<div class="sheet" style="${sheetStyle(b.paperSize,b.paper,10)};transform:scale(${(state.zoom.banner||100)/100});background:${b.bg}"><div class="sign si-text" lang="si" style="${frame};color:${b.text};${ff}">${logoImg}
       <div class="top" style="${fmtStyle(b.fmt.top,"30px")};color:${(b.colors&&b.colors.top)||"#ffffff"}">${displayHTML(tops[b.type]||"",b.font)}</div>
       <h3 style="${fmtStyle(b.fmt.head,"58px")};color:${(b.colors&&b.colors.head)||b.text}">${displayHTML(b.head,b.font)}</h3>
       <div class="second" style="${fmtStyle(b.fmt.second,"32px")};color:${(b.colors&&b.colors.second)||b.text}">${displayHTML(b.second,b.font)}</div>
@@ -1148,7 +1231,7 @@ function renderBanner(){
       <div class="phone" style="${fmtStyle(b.fmt.phone,"38px")};color:${(b.colors&&b.colors.phone)||b.border}">📞 ${displayHTML(b.phone,b.font)}</div>
     </div></div>`;
   }
-  $("#bnPreview").innerHTML=one.repeat(copies);
+  $("#bnPreview").innerHTML=previewNote(sheetsTotal,1,copies+" පිටපත්")+one.repeat(previewPages(copies));
 }
 /* ---------- wiring ---------- */
 function switchTool(name){
@@ -1158,56 +1241,109 @@ function switchTool(name){
   window.scrollTo({top:0});
 }
 $$("#bottomNav button").forEach(b=>b.onclick=()=>switchTool(b.dataset.tool));
+/* mobile full-screen preview overlay */
+const PV_TITLES={shape:"👁 Shape Tags Preview",barcode:"👁 Barcode Preview",banner:"👁 Banner / Plate Preview"};
+const PV_SRC={shape:"#shapePreview",barcode:"#bcPreview",banner:"#bnPreview"};
+function openMobilePreview(){
+  const src=$(PV_SRC[state.tool]||"#shapePreview");
+  $("#pvTitle").textContent=PV_TITLES[state.tool]||"👁 Preview";
+  $("#pvBody").innerHTML=src?src.innerHTML:"";
+  $("#previewOverlay").classList.add("open");
+  document.body.classList.add("pv-open");
+  $("#pvBody").scrollTop=0;
+}
+function closeMobilePreview(){
+  $("#previewOverlay").classList.remove("open");
+  document.body.classList.remove("pv-open");
+  $("#pvBody").innerHTML="";
+}
+$("#btnMobilePreview").onclick=openMobilePreview;
+$("#pvClose").onclick=closeMobilePreview;
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMobilePreview();});
+
 $$("[data-print]").forEach(b=>b.onclick=()=>{const t=state[state.tool]||{};setPrintPage(t.paperSize||"A4",t.paper||"portrait");
   toast("Print dialog එකේ "+(t.paperSize||"A4")+", Margins: None තෝරන්න");setTimeout(()=>window.print(),350);});
 /* common: dark, lang, undo, install, sample/reset, word, jpg */
 function applyDark(){document.body.classList.toggle("dark",!!state.dark);$("#btnDark").textContent=state.dark?"☀️":"🌙";}
 $("#btnDark").onclick=()=>{state.dark=!state.dark;save();applyDark();};
-$("#btnLang").onclick=()=>{state.lang=state.lang==="en"?"si":"en";save();
-  $$("[data-en]").forEach(el=>el.textContent=state.lang==="en"?el.dataset.en:el.dataset.si);
-  toast(state.lang==="en"?"Headings: English":"Headings: සිංහල");};
-$("#btnUndo").onclick=()=>{const prev=undoStack.pop();if(!prev){toast("Undo කරන්න දෙයක් නැහැ");return;}
-  try{localStorage.setItem("jmcToolsV1",prev);location.reload();}catch(e){}};
+$("#btnLang").onclick=()=>{state.lang=state.lang==="en"?"si":"en";save();applyLang();
+  toast(state.lang==="en"?"Labels: English":"Labels: සිංහල");};
+$("#btnUndo").onclick=()=>{flushSave();const prev=undoStack.pop();if(!prev){toast("Undo කරන්න දෙයක් නැහැ");return;}
+  redoStack.push(JSON.stringify(state));applyState(JSON.parse(prev));toast("Undo කළා ↩");};
+$("#btnRedo").onclick=()=>{flushSave();const next=redoStack.pop();if(!next){toast("Redo කරන්න දෙයක් නැහැ");return;}
+  undoStack.push(JSON.stringify(state));applyState(JSON.parse(next));toast("Redo කළා ↪");};
 let deferredInstall=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("#btnInstall").style.display="block";});
 $("#btnInstall").onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("#btnInstall").style.display="none";};
-$$("[data-sample]").forEach(b=>b.onclick=()=>{if(confirm("Sample data දාන්නද? දැන් තියෙන draft එක මැකෙනවා.")){localStorage.removeItem("jmcToolsV1");location.reload();}});
-$$("[data-reset]").forEach(b=>b.onclick=()=>{if(confirm("Reset / Clear කරන්නද? Draft එක මැකිලා sample එක එනවා.")){localStorage.removeItem("jmcToolsV1");location.reload();}});
+$$("[data-sample]").forEach(b=>b.onclick=()=>{if(confirm("Sample data දාන්නද? දැන් තියෙන draft එක මැකෙනවා.")){pushHistory();applyState(JSON.parse(JSON.stringify(DEFAULTS)));toast("Sample data දැම්මා");}});
+$$("[data-reset]").forEach(b=>b.onclick=()=>{if(confirm("Reset / Clear කරන්නද? Draft එක මැකිලා sample එක එනවා.")){pushHistory();applyState(JSON.parse(JSON.stringify(DEFAULTS)));toast("Reset කළා");}});
 function downloadBlob(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+function wordBorder(frame,color,width){
+  const w=Math.max(1,Math.round(width||2));
+  switch(frame){
+    case "none":return "border:none";
+    case "double":return `border:${w+2}px double ${color}`;
+    case "thick":return `border:${w*2}px solid ${color}`;
+    case "rounded":return `border:${w}px solid ${color};border-radius:14px`;
+    case "dashed":case "dashedcut":return `border:${w}px dashed ${color}`;
+    case "dotted":return `border:${w}px dotted ${color}`;
+    case "corner":case "scalloped":return `border:${w}px solid ${color};outline:${w}px solid ${color};outline-offset:-6px`;
+    case "shadow":return `border:${w}px solid ${color};box-shadow:3px 3px 0 #cbd5e1`;
+    case "gradient":return `border:${w+1}px solid ${color}`;
+    default:return `border:${w}px solid ${color}`;
+  }
+}
+function barcodeBlocks(code){
+  try{
+    const svg=barcodeFor(code).svg;
+    const rects=[...svg.matchAll(/<rect x="([\d.]+)"[^>]*width="([\d.]+)"/g)].map(m=>[+m[1],+m[2]]);
+    if(!rects.length)return "";
+    const total=Math.max(...rects.map(r=>r[0]+r[1]));
+    let out="";
+    for(let x=0;x<total;x++)out+=rects.some(r=>x>=r[0]&&x<r[0]+r[1])?"█":" ";
+    return out;
+  }catch(e){return "";}
+}
 function wordExport(tool){
   let body="",title="Creative Tools";
   if(tool==="shape"){title="Name Tags";const s=state.shape;
     const cell=s.lines.map(ln=>`<div lang="si" style="font-family:${effectiveFont(ln.font)};letter-spacing:0;text-align:${ln.align};font-size:${ln.size}pt;${ln.b?"font-weight:bold;":""}${ln.i?"font-style:italic;":""}text-decoration:${[ln.u?"underline":"",ln.s?"line-through":""].filter(Boolean).join(" ")||"none"};color:${ln.color}">${esc(ln.text)}</div>`).join("");
-    let rows="";for(let r=0;r<s.rows;r++){rows+="<tr>";for(let c=0;c<s.cols;c++)rows+=`<td style="border:2px solid ${s.border};padding:14px">${cell}</td>`;rows+="</tr>";}
+    const photoHtml=s.photo&&s.photo.data?`<div style="text-align:center"><img src="${s.photo.data}" style="width:${s.photo.size||26}%"></div>`:"";
+    let rows="";for(let r=0;r<s.rows;r++){rows+="<tr>";for(let c=0;c<s.cols;c++)rows+=`<td style="${wordBorder(s.frame,s.border,s.width)};background:${s.fill};padding:14px">${photoHtml}${cell}</td>`;rows+="</tr>";}
     body=`<table style="width:100%;border-collapse:separate;border-spacing:8px">${rows}</table>`;}
   else if(tool==="barcode"){title="Barcode Tags";const b=state.barcode,list=bcPrintList();
     let rows="";const cols=Math.max(1,b.cols|0);
     for(let i=0;i<list.length;i+=cols){rows+="<tr>";for(let c=0;c<cols;c++){const it=list[i+c];
-      rows+=it?`<td style="border:1px dashed #999;padding:8px;text-align:center;background:${b.bg}"><b style="color:${b.fmt.shop.color||"#17212b"}">${esc(b.shop)}</b><br><span style="color:${b.fmt.item.color||"#444444"}">${esc(it.name)}</span><br><span style="color:${b.fmt.code.color||"#17212b"}">${esc(composeCode(it.code))}</span><br><b style="color:${b.fmt.price.color||"#17212b"}">Rs. ${(parseFloat(it.price)||0).toFixed(b.decimals??2)}</b></td>`:"<td></td>";}rows+="</tr>";}
+      rows+=it?`<td style="${wordBorder(b.borderStyle==="solid"?"simple":b.borderStyle,b.line,b.frameWidth||1)};padding:8px;text-align:center;background:${b.bg}"><b style="color:${b.fmt.shop.color||"#17212b"}">${esc(b.shop)}</b><br><span style="color:${b.fmt.item.color||"#444444"}">${esc(it.name)}</span><br><span style="font-family:Consolas,'Courier New',monospace;font-size:7pt;letter-spacing:0;white-space:pre;color:${b.barsColor||"#111111"}">${esc(barcodeBlocks(composeCode(it.code)))}</span><br><span style="color:${b.fmt.code.color||"#17212b"}">${esc(composeCode(it.code))}</span><br><b style="color:${b.fmt.price.color||"#17212b"}">Rs. ${(parseFloat(it.price)||0).toFixed(b.decimals??2)}</b></td>`:"<td></td>";}rows+="</tr>";}
     body=`<table style="width:100%;border-collapse:collapse">${rows}</table>`;}
   else{title="Banner / Plate";const b=state.banner;
     const bc2=b.colors||{};
-    body=b.type==="plate"?`<div style="text-align:center"><div style="background:#facc15;border:4px solid ${b.border};color:${bc2.plate||"#111111"};padding:30px;font-size:48pt;font-weight:bold">${esc(hasSinhala(b.plate)?b.plate:b.plate.toUpperCase())}</div><br><div style="background:${b.bg};border:4px solid ${b.border};color:${bc2.plate||"#111111"};padding:30px;font-size:48pt;font-weight:bold">${esc(hasSinhala(b.plate)?b.plate:b.plate.toUpperCase())}</div></div>`
-      :`<div style="text-align:center;background:${b.bg};border:4px solid ${b.border};padding:30px"><h1 style="color:${bc2.head||b.text}">${esc(b.head)}</h1><h2 style="color:${bc2.second||b.text}">${esc(b.second)}</h2><p style="color:${bc2.detail||b.text}">${esc(b.detail)}</p><h2 style="color:${bc2.phone||b.text}">${esc(b.phone)}</h2></div>`;}
+    const plateTxt=esc(hasSinhala(b.plate)?b.plate:b.plate.toUpperCase());
+    const logoHtml=b.logo&&b.logo.data?`<div style="text-align:center"><img src="${b.logo.data}" style="width:${b.logo.size||22}%"></div>`:"";
+    body=b.type==="plate"?`<div style="text-align:center">${logoHtml}<div style="background:#facc15;${wordBorder(b.frame,b.border,b.frameWidth)};color:${bc2.plate||"#111111"};padding:30px;font-size:48pt;font-weight:bold">${plateTxt}</div>${b.plateSeparate&&b.plateMode==="both"?'<br clear="all" style="page-break-before:always">':"<br>"}<div style="background:${b.bg};${wordBorder(b.frame,b.border,b.frameWidth)};color:${bc2.plate||"#111111"};padding:30px;font-size:48pt;font-weight:bold">${plateTxt}</div></div>`
+      :`<div style="text-align:center;background:${b.bg};${wordBorder(b.frame,b.border,b.frameWidth)};padding:30px">${logoHtml}<h1 style="color:${bc2.head||b.text}">${esc(b.head)}</h1><h2 style="color:${bc2.second||b.text}">${esc(b.second)}</h2><p style="color:${bc2.detail||b.text}">${esc(b.detail)}</p><h2 style="color:${bc2.phone||b.text}">${esc(b.phone)}</h2></div>`;}
   const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${title}</title></head><body style="font-family:'Noto Sans Sinhala',Arial,sans-serif;letter-spacing:0">${body}</body></html>`;
   downloadBlob(new Blob(["\ufeff"+html],{type:"application/msword"}),tool+"-tags.doc");
   toast("Word (.doc) download වුණා ✓");
 }
 $$("[data-word]").forEach(b=>b.onclick=()=>wordExport(b.dataset.word));
-$("#shJpg").onclick=async()=>{
-  const sheet=$("#shapePreview .sheet");if(!sheet)return;
+async function saveJpg(tool){
+  const sel={shape:"#shapePreview .sheet",barcode:"#bcPreview .sheet",banner:"#bnPreview .sheet"}[tool];
+  const name={shape:"name-tags.jpg",barcode:"barcode-tags.jpg",banner:"banner-plate.jpg"}[tool];
+  const sheet=$(sel);if(!sheet){toast("JPG හදන්න sheet එකක් නැහැ");return;}
   try{
     const w=sheet.offsetWidth,h=sheet.offsetHeight,clone=sheet.cloneNode(true);
-    clone.style.transform="none";clone.style.width=w+"px";clone.style.height=h+"px";
+    clone.style.transform="none";clone.style.width=w+"px";clone.style.height=h+"px";clone.style.margin="0";
     const css=[...document.styleSheets].map(sh=>{try{return [...sh.cssRules].map(r=>r.cssText).join("\n");}catch(e){return "";}}).join("\n");
     const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w*2}" height="${h*2}"><style>${css.replace(/</g,"")}</style><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">${clone.outerHTML}</div></foreignObject></svg>`;
     const img=new Image();
     await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);});
     const cv=document.createElement("canvas");cv.width=w*2;cv.height=h*2;
     const ctx=cv.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(img,0,0,cv.width,cv.height);
-    cv.toBlob(bl=>{if(bl){downloadBlob(bl,"name-tags.jpg");toast("JPG download වුණා ✓");}else toast("JPG හදන්න බැරි වුණා — Print/PDF/Word පාවිච්චි කරන්න");},"image/jpeg",0.92);
+    cv.toBlob(bl=>{if(bl){downloadBlob(bl,name);toast("JPG download වුණා ✓ (මුල් පිටුව)");}else toast("JPG හදන්න බැරි වුණා — Print/PDF/Word පාවිච්චි කරන්න");},"image/jpeg",0.92);
   }catch(e){toast("JPG හදන්න බැරි වුණා — Print/PDF/Word පාවිච්චි කරන්න");}
-};
+}
+$$("[data-jpg]").forEach(b=>b.onclick=()=>saveJpg(b.dataset.jpg));
 
 
 function bind(id,obj,key,after,num){
@@ -1425,8 +1561,215 @@ $("#legacyFontFile").addEventListener("change",async e=>{
   }catch(err){toast("Font file එක load කරන්න බැරි වුණා — .ttf/.otf file එකක් දාන්න");}
   e.target.value="";updateLegacyHint();renderShape();renderBanner();
 });
+
+/* ===== state apply / undo-redo / drafts / backup ===== */
+function normalizeState(src){
+  const out=JSON.parse(JSON.stringify(DEFAULTS));const s=src||{};
+  out.tool=s.tool||out.tool;out.dark=!!s.dark;out.lang=s.lang||"si";
+  out.zoom=Object.assign({shape:100,barcode:100,banner:100},s.zoom||{});
+  for(const k of["shape","barcode","banner"])if(s[k])Object.assign(out[k],JSON.parse(JSON.stringify(s[k])));
+  out.shape.custom=Object.assign({},DEFAULTS.shape.custom,(s.shape||{}).custom||{});
+  out.shape.photo=Object.assign({},DEFAULTS.shape.photo,(s.shape||{}).photo||{});
+  out.shape.overrides=(s.shape||{}).overrides||{};
+  if(!Array.isArray(out.shape.lines)||!out.shape.lines.length)out.shape.lines=JSON.parse(JSON.stringify(DEFAULTS.shape.lines));
+  out.shape.details=Object.assign(JSON.parse(JSON.stringify(DEFAULTS.shape.details)),(s.shape||{}).details||{});
+  if((s.shape||{}).details&&(s.shape.details||{}).fields)for(const k in out.shape.details.fields)Object.assign(out.shape.details.fields[k],s.shape.details.fields[k]||{});
+  out.barcode.custom=Object.assign({},DEFAULTS.barcode.custom,(s.barcode||{}).custom||{});
+  out.barcode.show=Object.assign({},DEFAULTS.barcode.show,(s.barcode||{}).show||{});
+  out.barcode.elStyles=JSON.parse(JSON.stringify(DEFAULTS.barcode.elStyles));
+  if((s.barcode||{}).elStyles)for(const k in out.barcode.elStyles)Object.assign(out.barcode.elStyles[k],s.barcode.elStyles[k]||{});
+  out.barcode.fmt=JSON.parse(JSON.stringify(DEFAULTS.barcode.fmt));
+  if((s.barcode||{}).fmt)for(const k in out.barcode.fmt)Object.assign(out.barcode.fmt[k],s.barcode.fmt[k]||{});
+  if(!Array.isArray(out.barcode.items))out.barcode.items=JSON.parse(JSON.stringify(DEFAULTS.barcode.items));
+  out.banner.fmt=JSON.parse(JSON.stringify(DEFAULTS.banner.fmt));
+  if((s.banner||{}).fmt)for(const k in out.banner.fmt)Object.assign(out.banner.fmt[k],s.banner.fmt[k]||{});
+  out.banner.colors=Object.assign({},DEFAULTS.banner.colors,(s.banner||{}).colors||{});
+  out.banner.logo=Object.assign({},DEFAULTS.banner.logo,(s.banner||{}).logo||{});
+  return out;
+}
+function flushSave(){clearTimeout(saveT);try{const cur=JSON.stringify(state);
+  if(!applyingState&&lastSnapshot&&lastSnapshot!==cur){undoStack.push(lastSnapshot);if(undoStack.length>40)undoStack.shift();redoStack.length=0;}
+  lastSnapshot=cur;localStorage.setItem("jmcToolsV1",cur);}catch(e){}}
+function pushHistory(){undoStack.push(JSON.stringify(state));if(undoStack.length>40)undoStack.shift();redoStack.length=0;}
+function setVal(id,v){const el=$(id);if(!el)return;if(el.type==="checkbox")el.checked=!!v;else el.value=v==null?"":v;}
+function syncInputs(){
+  const sh=state.shape,bc=state.barcode,bn=state.banner;
+  setVal("#shBorder",sh.border);setVal("#shFill",sh.fill);setVal("#shDash",sh.dash);setVal("#shTotal",sh.total);
+  setVal("#shWidth",sh.width);$("#shWidthVal").textContent=sh.width;
+  setVal("#shCols",sh.cols);setVal("#shRows",sh.rows);setVal("#shGap",sh.gap);
+  setVal("#shStretch",sh.stretch);setVal("#shPaper",sh.paper);setVal("#shPaperSize",sh.paperSize);setVal("#shMixed",sh.mixed);
+  for(const [id,key,valId] of [["#shOverall","overall","#shOverallVal"],["#shTextY","textY","#shTextYVal"],["#shShapeW","shapeW","#shShapeWVal"],["#shShapeH","shapeH","#shShapeHVal"],["#shLineSpacing","lineSpacing","#shLineSpacingVal"]]){setVal(id,sh[key]);$(valId).textContent=sh[key];}
+  setVal("#shPhotoSize",(sh.photo||{}).size||26);$("#shPhotoSizeVal").textContent=(sh.photo||{}).size||26;setVal("#shPhotoPos",(sh.photo||{}).pos||"top");
+  setVal("#shZoom",state.zoom.shape);$("#shZoomVal").textContent=state.zoom.shape;
+  setVal("#bcShop",bc.shop);setVal("#bcItem",bc.item);setVal("#bcPrice",bc.price);setVal("#bcPrefix",bc.prefix);setVal("#bcPrefix2",bc.prefix);
+  setVal("#bcStart",bc.start);setVal("#bcQty",bc.qty);setVal("#bcPriceOnly",bc.priceOnly);
+  setVal("#bcCols",bc.cols);setVal("#bcRows",bc.rows);setVal("#bcMargin",bc.margin);setVal("#bcColGap",bc.colGap);setVal("#bcRowGap",bc.rowGap);
+  setVal("#bcBorderStyle",bc.borderStyle);setVal("#bcFrameWidth",bc.frameWidth);$("#bcFrameWidthVal").textContent=bc.frameWidth||1;
+  setVal("#bcBg",bc.bg);setVal("#bcLine",bc.line);setVal("#bcPaperSize",bc.paperSize);setVal("#bcPaper",bc.paper);
+  setVal("#bcDigits",bc.digits);setVal("#bcCatDigit",bc.catDigit);setVal("#bcYearDigit",bc.yearDigit);setVal("#bcType",bc.bcType);
+  setVal("#bcDecimals",String(bc.decimals??2));setVal("#bcReqOn",bc.reqOn);setVal("#bcReqQty",bc.reqQty);
+  setVal("#bcZoom",state.zoom.barcode);$("#bcZoomVal").textContent=state.zoom.barcode;
+  setVal("#bnType",bn.type);setVal("#bnHead",bn.head);setVal("#bnSecond",bn.second);setVal("#bnDetail",bn.detail);
+  setVal("#bnPhone",bn.phone);setVal("#bnPlate",bn.plate);setVal("#bnPlateMode",bn.plateMode);setVal("#bnPlateSeparate",bn.plateSeparate);
+  setVal("#bnFrameWidth",bn.frameWidth);$("#bnFrameWidthVal").textContent=bn.frameWidth||6;
+  setVal("#bnCopies",bn.copies);setVal("#bnPaperSize",bn.paperSize);setVal("#bnPaper",bn.paper);
+  setVal("#bnBg",bn.bg);setVal("#bnText",bn.text);setVal("#bnBorder",bn.border);setVal("#bnFont",bn.font||"");
+  setVal("#bnLogoSize",(bn.logo||{}).size||22);$("#bnLogoSizeVal").textContent=(bn.logo||{}).size||22;
+  setVal("#bnZoom",state.zoom.banner);$("#bnZoomVal").textContent=state.zoom.banner;
+}
+function refreshAll(){
+  applyDark();applyLang();syncInputs();renderDetails();renderShapePicker();renderLines();renderGridPresets();
+  syncShFrame();syncShapeCustom();renderShape();renderBcPresets();renderBcItems();renderBcToggles();syncBcCustom();syncBcFmt();renderBarcode();
+  syncBnFrame();syncBnFmt();renderBanner();syncQtyQuick();switchTool(state.tool||"shape");enhanceInputs(document);
+}
+function applyState(src){
+  applyingState=true;state=normalizeState(src);
+  try{localStorage.setItem("jmcToolsV1",JSON.stringify(state));}catch(e){}
+  lastSnapshot=JSON.stringify(state);refreshAll();applyingState=false;
+}
+/* named drafts + JSON backup */
+const DRAFT_KEY="creativeToolsDraftsV1";
+function loadDrafts(){try{return JSON.parse(localStorage.getItem(DRAFT_KEY)||"{}");}catch(e){return{};}}
+function storeDrafts(d){try{localStorage.setItem(DRAFT_KEY,JSON.stringify(d));return true;}catch(e){toast("Save කරන්න ඉඩ මදි — photo එක ලොකු වැඩි වෙන්න පුළුවන්");return false;}}
+function renderDraftList(){
+  const d=loadDrafts(),names=Object.keys(d).sort();
+  $("#draftList").innerHTML=names.length?names.map(n=>`<option value="${esc(n)}">${esc(n)}${d[n].savedAt?" — "+esc(d[n].savedAt.slice(0,10)):""}</option>`).join(""):'<option value="">(draft නැහැ)</option>';
+}
+$("#draftSave").onclick=()=>{
+  const name=$("#draftName").value.trim();if(!name){toast("Draft එකට නමක් type කරන්න");$("#draftName").focus();return;}
+  const d=loadDrafts();
+  if(d[name]&&!confirm('"'+name+'" draft එක තියෙනවා. ඒක උඩින් save කරන්නද?'))return;
+  d[name]={savedAt:new Date().toISOString(),state:JSON.parse(JSON.stringify(state))};
+  if(storeDrafts(d)){renderDraftList();$("#draftList").value=name;toast("Draft එක save කළා ✓ "+name);}
+};
+$("#draftLoad").onclick=()=>{
+  const name=$("#draftList").value,d=loadDrafts();
+  if(!name||!d[name]){toast("Load කරන්න draft එකක් තෝරන්න");return;}
+  pushHistory();applyState(d[name].state);$("#draftName").value=name;toast("Draft එක load කළා ✓ "+name);
+};
+$("#draftDelete").onclick=()=>{
+  const name=$("#draftList").value;if(!name)return;
+  if(!confirm('"'+name+'" draft එක delete කරන්නද?'))return;
+  const d=loadDrafts();delete d[name];storeDrafts(d);renderDraftList();toast("Draft එක delete කළා");
+};
+$("#backupExport").onclick=()=>{
+  flushSave();
+  const payload={app:"Creative Tools",version:1,exportedAt:new Date().toISOString(),state:JSON.parse(JSON.stringify(state)),drafts:loadDrafts()};
+  downloadBlob(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),"creative-tools-backup.json");
+  toast("JSON backup download වුණා ✓");
+};
+$("#backupImport").addEventListener("change",async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());
+    const st=data.state||data;
+    if(!st||typeof st!=="object"||(!st.shape&&!st.barcode&&!st.banner))throw new Error("bad");
+    if(data.drafts&&typeof data.drafts==="object")storeDrafts(Object.assign(loadDrafts(),data.drafts));
+    pushHistory();applyState(st);renderDraftList();toast("Backup එක import කළා ✓");
+  }catch(err){toast("Backup file එක කියවන්න බැරි වුණා — Creative Tools JSON එකක් දාන්න");}
+  e.target.value="";
+});
+renderDraftList();
+/* ===== EN / Sinhala labels ===== */
+const I18N=[
+ ["හැඩය (Shape)","Shape"],["Border පාට","Border colour"],["Fill පාට","Fill colour"],
+ ["Template පාට (Border + Fill preset)","Template colour (Border + Fill preset)"],
+ ["Border ඝනකම","Border thickness"],["Line විදිය","Line style"],["රාමුව (Frame වර්ගය)","Frame type"],
+ ["ආයතන වර්ගය (Institution Type)","Institution type"],["Paper & Grid","Paper & Grid"],
+ ["Shop නම","Shop name"],["බඩුව (Item)","Item"],["මිල Rs.","Price Rs."],["ආරම්භක අංකය","Start number"],
+ ["Stickers ගණන","Sticker quantity"],["වර්ගය (Template)","Template"],["ප්‍රධාන මාතෘකාව","Headline"],
+ ["දෙවෙනි පේළිය","Second line"],["විස්තර","Details"],["දුරකථන අංකය","Phone number"],
+ ["අංකය (උදා: ABC 1234)","Plate number (e.g. ABC 1234)"],["Plate වර්ගය","Plate type"],
+ ["Background","Background"],["Text පාට (සියල්ලටම)","Text colour (all)"],["Border පාට","Border colour"],
+ ["🖨️ Print","🖨️ Print"],["⬇ Save PDF","⬇ Save PDF"]
+];
+function applyLang(){
+  $$("[data-en]").forEach(el=>el.textContent=state.lang==="en"?el.dataset.en:el.dataset.si);
+  document.querySelectorAll("label,h2,button,summary").forEach(el=>{if(el.hasAttribute("data-en"))return;
+    if(el.children.length&&el.tagName!=="BUTTON")return;
+    if(!el.dataset.i18nSi)el.dataset.i18nSi=el.textContent.trim();
+    const si=el.dataset.i18nSi;
+    if(state.lang==="en"){
+      let t=si;for(const [a,b] of I18N)if(t===a||t.startsWith(a))t=b+t.slice(a.length);
+      el.textContent=t;
+    }else el.textContent=si;
+  });
+  const nav={shape:["🏷️Shape Tags","🏷️Shape Tags"],barcode:["▦Barcode","▦Barcode"],banner:["📣Banners","📣Banners"]};
+}
+/* ===== Sinhala <-> English translator (common words) ===== */
+const DICT=[
+ ["නිවසක් විකිණීමට ඇත","House for Sale"],["ගෙයක් විකිණීමට ඇත","House for Sale"],["ඉඩමක් විකිණීමට ඇත","Land for Sale"],
+ ["කාමර කුලියට ඇත","Room for Rent"],["කාමර කුලියට","Room for Rent"],["නව කඩය විවෘතයි","Grand Opening"],
+ ["උපකාරක පන්ති","Tuition Classes"],["හදිසි විකිණීම","Urgent Sale"],["ඇතුළත් වීමේ අංකය","Admission No"],
+ ["පන්ති භාර","Class Teacher"],["දුරකථන අංකය","Phone Number"],["ශ්‍රේණිය","Grade"],["පන්තිය","Class"],
+ ["පාසල","School"],["පන්සල","Temple"],["දහම් පාසල","Dhamma School"],["ශිෂ්‍ය නම","Student Name"],
+ ["නම","Name"],["ලිපිනය","Address"],["වර්ෂය","Year"],["විෂය","Subject"],["ගුරුතුමා","Teacher"],["ගුරුතුමිය","Teacher"],
+ ["කාමර","Rooms"],["නාන කාමර","Bathrooms"],["පර්චස්","Perches"],["කුලියට","for Rent"],["විකිණීමට ඇත","for Sale"],
+ ["විවෘතයි","Now Open"],["කඩය","Shop"],["ඉඩම","Land"],["නිවස","House"],["ගෙය","House"],["අලුත්","New"],
+ ["ගණිතය","Mathematics"],["විද්‍යාව","Science"],["ඉංග්‍රීසි","English"],["සිංහල","Sinhala"],["ඉතිහාසය","History"],
+ ["භූගෝලය","Geography"],["බුද්ධ ධර්මය","Buddhism"],["තොරතුරු තාක්ෂණය","ICT"],["වාණිජ","Commerce"],["කෘෂිකර්මය","Agriculture"],
+ ["HOUSE FOR SALE","නිවසක් විකිණීමට ඇත"],["LAND FOR SALE","ඉඩමක් විකිණීමට ඇත"],["ROOM FOR RENT","කාමර කුලියට ඇත"],
+ ["GRAND OPENING","නව කඩය විවෘතයි"],["TUITION CLASSES","උපකාරක පන්ති"],["Admission No","ඇතුළත් වීමේ අංකය"],
+ ["Class Teacher","පන්ති භාර"],["Phone Number","දුරකථන අංකය"],["Student Name","ශිෂ්‍ය නම"],["Grade","ශ්‍රේණිය"],
+ ["School","පාසල"],["Temple","පන්සල"],["Name","නම"],["Address","ලිපිනය"],["Year","වර්ෂය"],["Subject","විෂය"],
+ ["Teacher","ගුරුතුමා"],["Rooms","කාමර"],["Bathrooms","නාන කාමර"],["Perches","පර්චස්"],["Shop","කඩය"],
+ ["Mathematics","ගණිතය"],["Science","විද්‍යාව"],["English","ඉංග්‍රීසි"],["History","ඉතිහාසය"],["Buddhism","බුද්ධ ධර්මය"]
+].sort((a,b)=>b[0].length-a[0].length);
+function translateText(text){
+  let out=String(text||"");let changed=false;
+  for(const [a,b] of DICT){
+    if(out.includes(a)){out=out.split(a).join(b);changed=true;}
+  }
+  return {text:out,changed};
+}
+$("#translateLines").onclick=()=>{
+  let n=0;state.shape.lines.forEach(ln=>{const r=translateText(ln.text);if(r.changed){ln.text=r.text;n++;}});
+  const f=state.shape.details.fields;
+  for(const k in f){const r=translateText(f[k].v);if(r.changed){f[k].v=r.text;n++;}}
+  save();renderLines();renderDetails();renderShape();
+  toast(n?"Translate කළා ✓ (පොදු වචන විතරයි)":"Translate කරන්න දන්න වචන හම්බවුණේ නැහැ");
+};
+$("#translateBanner").onclick=()=>{
+  let n=0;const b=state.banner;
+  for(const k of["head","second","detail"]){const r=translateText(b[k]);if(r.changed){b[k]=r.text;n++;}}
+  save();syncInputs();renderBanner();
+  toast(n?"Translate කළා ✓ (පොදු වචන විතරයි)":"Translate කරන්න දන්න වචන හම්බවුණේ නැහැ");
+};
+/* ===== photo / logo upload (downscaled, local only) ===== */
+function readImageDownscaled(file,maxPx,cb){
+  const url=URL.createObjectURL(file);const img=new Image();
+  img.onload=()=>{
+    const scale=Math.min(1,maxPx/Math.max(img.width,img.height));
+    const cv=document.createElement("canvas");
+    cv.width=Math.max(1,Math.round(img.width*scale));cv.height=Math.max(1,Math.round(img.height*scale));
+    cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+    URL.revokeObjectURL(url);cb(cv.toDataURL("image/jpeg",0.85));
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);toast("Photo එක කියවන්න බැරි වුණා");};
+  img.src=url;
+}
+$("#shPhotoFile").addEventListener("change",e=>{
+  const file=e.target.files[0];if(!file)return;
+  readImageDownscaled(file,400,data=>{state.shape.photo=Object.assign({},state.shape.photo,{data});save();renderShape();toast("Tag photo එක දැම්මා ✓");});
+  e.target.value="";
+});
+$("#shPhotoSize").addEventListener("input",e=>{state.shape.photo.size=+e.target.value;$("#shPhotoSizeVal").textContent=e.target.value;save();renderShape();});
+$("#shPhotoPos").addEventListener("change",e=>{state.shape.photo.pos=e.target.value;save();renderShape();});
+$("#shPhotoRemove").onclick=()=>{state.shape.photo.data="";save();renderShape();toast("Photo එක අයින් කළා");};
+$("#bnLogoFile").addEventListener("change",e=>{
+  const file=e.target.files[0];if(!file)return;
+  readImageDownscaled(file,500,data=>{state.banner.logo=Object.assign({},state.banner.logo,{data});save();renderBanner();toast("Banner logo එක දැම්මා ✓");});
+  e.target.value="";
+});
+$("#bnLogoSize").addEventListener("input",e=>{state.banner.logo.size=+e.target.value;$("#bnLogoSizeVal").textContent=e.target.value;save();renderBanner();});
+$("#bnLogoRemove").onclick=()=>{state.banner.logo.data="";save();renderBanner();toast("Logo එක අයින් කළා");};
+bind("#bnPlateSeparate",state.banner,"plateSeparate",renderBanner);
+/* print: render ALL sheets (preview cap only) */
+window.addEventListener("beforeprint",()=>{PRINT_ALL=true;renderShape();renderBarcode();renderBanner();});
+window.addEventListener("afterprint",()=>{PRINT_ALL=false;renderShape();renderBarcode();renderBanner();});
+
 enhanceInputs(document);
-applyDark();renderDetails();syncBcFmt();syncBnFmt();
+applyDark();applyLang();syncInputs();renderDetails();syncBcFmt();syncBnFmt();
 renderShapePicker();renderLines();renderGridPresets();syncShapeCustom();renderShape();
 renderBcPresets();renderBcItems();renderBcToggles();syncBcCustom();renderBarcode();renderBanner();
 switchTool(state.tool||"shape");
